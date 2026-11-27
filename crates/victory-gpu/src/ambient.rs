@@ -56,6 +56,31 @@ pub(crate) enum Role {
 /// The program's part in this, by its name in the container.
 pub(crate) fn role(container: &[u8]) -> Option<Role> {
     let has = |name: &[u8]| container.windows(name.len()).any(|w| w == name);
+    // `VICTORY_LIST_PROGRAMS=1` (diagnostics): every compute program's name
+    // that speaks of reflections or specular light, once.
+    #[cfg(feature = "diagnostics")]
+    if std::env::var_os("VICTORY_LIST_PROGRAMS").is_some_and(|v| v == "1") {
+        static SEEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+        let mut at = 0;
+        while let Some(p) = container[at..].windows(3).position(|w| w == b"CS_") {
+            let start = at + p;
+            let end = container[start..]
+                .iter()
+                .position(|&b| !(b.is_ascii_alphanumeric() || b == b'_'))
+                .map_or(container.len(), |e| start + e);
+            let name = String::from_utf8_lossy(&container[start..end]).into_owned();
+            let lower = name.to_ascii_lowercase();
+            if ["reflect", "specul", "gloss", "ssr", "probe", "radiance", "rt"].iter().any(|k| lower.contains(k)) {
+                let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+                if !seen.contains(&name) {
+                    let hash = blake3::hash(container).to_hex()[..16].to_owned();
+                    tracing::info!(name, hash, "program");
+                    seen.push(name);
+                }
+            }
+            at = end.max(start + 3);
+        }
+    }
     if has(b"CS_ScreenProbes_TemporalResolve") {
         Some(Role::Resolve)
     } else if has(b"CS_CacheScreenSpaceRadiance") {

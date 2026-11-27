@@ -33,7 +33,11 @@ mod copystat;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod faultbook;
 #[cfg(windows)]
-mod cores;
+pub mod cores;
+#[cfg(windows)]
+mod prof;
+#[cfg(all(windows, feature = "diagnostics"))]
+mod heapprof;
 pub mod descriptor;
 pub mod device;
 #[cfg(windows)]
