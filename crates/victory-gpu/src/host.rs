@@ -9663,7 +9663,7 @@ impl Host {
             };
             format
         };
-        let (width, height) = (desc.Width as u32, desc.Height);
+        let (width, height) = out_size((desc.Width as u32, desc.Height), planes.is_some());
         let mut presenter = self.presenter.lock().unwrap_or_else(|e| e.into_inner());
         if presenter.is_none() {
             *presenter = match self.presenter(width, height, format) {
@@ -9907,7 +9907,15 @@ impl Host {
             #[cfg(feature = "diagnostics")]
             crate::replay::record::present(texture, state);
             let mut showing = crate::timeline::span("the host's Present");
-            let status = p.swap_chain.Present(0, DXGI_PRESENT(0));
+            // `VICTORY_PRESENT_SYNC=<n>`: each present waits for that many of
+            // the screen's refreshes (0, the default: at once). Frame
+            // generation in the driver (AMD Fluid Motion Frames) paces its
+            // frames between presents tied to the refresh.
+            static SYNC: OnceLock<u32> = OnceLock::new();
+            let sync = *SYNC.get_or_init(|| {
+                std::env::var("VICTORY_PRESENT_SYNC").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(0).min(4)
+            });
+            let status = p.swap_chain.Present(sync, DXGI_PRESENT(0));
             showing.next("the frame meter");
             if status == windows::Win32::Foundation::S_OK {
                 p.panel.frame(p.meter.line_due());
@@ -9928,9 +9936,23 @@ impl Host {
         height: u32,
         format: DXGI_FORMAT,
     ) -> windows::core::Result<Presenter> {
-        let hwnd = match title_window() {
-            Some(hwnd) => hwnd,
-            None => window(width, height)?,
+        // Without borders: a window of ours over the screen (the title's own
+        // window ends the title when it is changed), the picture composed to
+        // the screen's size.
+        let hwnd = if borderless() {
+            if let Some(title) = title_window() {
+                watch_title_window(title);
+            }
+            window(width, height)?
+        } else {
+            match title_window() {
+                Some(hwnd) => {
+                    full_screen_window(hwnd, width, height);
+                    watch_title_window(hwnd);
+                    hwnd
+                }
+                None => window(width, height)?,
+            }
         };
         self.log_video_memory("right before the swap chain is made");
         // SAFETY: plain object creation for our window.
@@ -9947,11 +9969,35 @@ impl Host {
                 BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
                 BufferCount: BUFFERS,
                 SwapEffect: DXGI_SWAP_EFFECT_FLIP_DISCARD,
+                Flags: if exclusive_full_screen() { DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH.0 as u32 } else { 0 },
                 ..Default::default()
             };
             let swap_chain = factory
                 .CreateSwapChainForHwnd(&self.queue, hwnd, &desc, None, None)?
                 .cast::<IDXGISwapChain3>()?;
+            // `VICTORY_FULLSCREEN=1`: exclusive full screen in a display mode
+            // of the title's own size (the screen switches to it while the
+            // title runs): the picture goes to the screen as it is, with no
+            // composition, which the driver's frame generation (AMD Fluid
+            // Motion Frames) needs. Left windowed if the system refuses.
+            if exclusive_full_screen() {
+                let mode = DXGI_MODE_DESC {
+                    Width: width,
+                    Height: height,
+                    Format: format,
+                    ..Default::default()
+                };
+                let resized = swap_chain.ResizeTarget(&mode);
+                let full = swap_chain.SetFullscreenState(true, None);
+                let buffers = swap_chain.ResizeBuffers(
+                    BUFFERS,
+                    width,
+                    height,
+                    DXGI_FORMAT_UNKNOWN,
+                    DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH,
+                );
+                tracing::info!(width, height, ?resized, ?full, ?buffers, "exclusive full screen (VICTORY_FULLSCREEN)");
+            }
             let copy = self.new_list()?;
             copy.close();
             tracing::info!(width, height, format = format.0, "presenting to a window");
@@ -9969,6 +10015,74 @@ impl Host {
                 panel: panel::Panel::new(),
             })
         }
+    }
+}
+
+/// Whether the swap chain goes to DXGI's exclusive full screen
+/// (`VICTORY_FULLSCREEN=dxgi`; the title crashed at its start with it).
+fn exclusive_full_screen() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_FULLSCREEN").is_some_and(|v| v == "dxgi"))
+}
+
+/// `VICTORY_BORDERLESS=1`: the picture goes to a window of ours without
+/// borders over the primary screen, composed to the screen's own size, so
+/// that the desktop does not stretch it (borderless full screen, as AMD Fluid
+/// Motion Frames wants it).
+fn borderless() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_BORDERLESS").is_some_and(|v| v == "1"))
+}
+
+/// The size the swap chain presents at: the screen's when without borders
+/// and the planes are composed (the composer scales them), else the picture's.
+fn out_size(picture: (u32, u32), composed: bool) -> (u32, u32) {
+    if borderless() && composed {
+        // SAFETY: plain queries.
+        let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+        if w > 0 && h > 0 {
+            return (w as u32, h as u32);
+        }
+    }
+    picture
+}
+
+/// `VICTORY_FULLSCREEN=1` for the title's own window: the primary screen is
+/// set to the picture's size while the title runs (Windows gives the desktop
+/// its mode back when the process ends) and the window loses its borders and
+/// covers it, so that the picture is the screen's with no stretching by the
+/// desktop, as AMD Fluid Motion Frames wants it. `VICTORY_BORDERLESS=1`
+/// alone: no borders, over the whole screen at its own mode.
+fn full_screen_window(hwnd: HWND, width: u32, height: u32) {
+    let on = |name: &str| std::env::var_os(name).is_some_and(|v| v == "1");
+    let full = on("VICTORY_FULLSCREEN");
+    if !full && !on("VICTORY_BORDERLESS") {
+        return;
+    }
+    // SAFETY: the title's window of this process; plain calls.
+    unsafe {
+        let (mut w, mut h) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+        if full {
+            use windows::Win32::Graphics::Gdi::{
+                CDS_FULLSCREEN, ChangeDisplaySettingsW, DEVMODEW, DISP_CHANGE_SUCCESSFUL, DM_PELSHEIGHT, DM_PELSWIDTH,
+            };
+            let mut mode = DEVMODEW {
+                dmSize: size_of::<DEVMODEW>() as u16,
+                dmPelsWidth: width,
+                dmPelsHeight: height,
+                dmFields: DM_PELSWIDTH | DM_PELSHEIGHT,
+                ..Default::default()
+            };
+            let changed = ChangeDisplaySettingsW(Some(&mut mode), CDS_FULLSCREEN);
+            tracing::info!(width, height, ok = changed == DISP_CHANGE_SUCCESSFUL, code = changed.0, "screen set to the picture's size (VICTORY_FULLSCREEN)");
+            if changed == DISP_CHANGE_SUCCESSFUL {
+                (w, h) = (width as i32, height as i32);
+            }
+        }
+        let _ = SetWindowLongPtrW(hwnd, GWL_STYLE, (WS_POPUP | WS_VISIBLE).0 as isize);
+        let _ = SetWindowPos(hwnd, Some(HWND_TOP), 0, 0, w, h, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        let _ = SetForegroundWindow(hwnd);
+        tracing::info!(w, h, "the title's window without borders over the screen");
     }
 }
 
@@ -10504,8 +10618,36 @@ extern "system" fn window_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    // Closing our window (its close button, Alt+F4, the taskbar) ends the
+    // title, as closing the title's own window does.
+    if message == WM_CLOSE || (message == WM_SYSCOMMAND && wparam.0 & 0xFFF0 == SC_CLOSE as usize) {
+        end_now("our window closed");
+    }
     // SAFETY: the default handling for our window.
     unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
+}
+
+/// Ends the process at once (what closing the title's window does).
+fn end_now(why: &str) -> ! {
+    tracing::info!(why, "ending");
+    // SAFETY: our own process.
+    unsafe {
+        let _ = windows::Win32::System::Threading::TerminateProcess(windows::Win32::System::Threading::GetCurrentProcess(), 0);
+    }
+    std::process::exit(0)
+}
+
+/// With a window of ours in front, the title's own window still stands
+/// behind it: when that one goes (closed by the user), the title ends too.
+fn watch_title_window(title: HWND) {
+    let at = title.0 as usize;
+    let _ = std::thread::Builder::new().name("victory-window-watch".into()).spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        // SAFETY: a plain query about a window handle.
+        if !unsafe { IsWindow(Some(HWND(at as *mut _))) }.as_bool() {
+            end_now("the title's window closed");
+        }
+    });
 }
 
 fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
@@ -10529,15 +10671,57 @@ fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
             bottom: height as i32,
         };
         AdjustWindowRect(&mut rect, WS_OVERLAPPEDWINDOW, false)?;
+        // `VICTORY_WINDOW_POS=x,y`: where the window opens (another screen);
+        // `VICTORY_WINDOW_QUIET=1`: it opens without taking the focus.
+        let pos = std::env::var("VICTORY_WINDOW_POS").ok().and_then(|v| {
+            let (x, y) = v.split_once(',')?;
+            Some((x.trim().parse::<i32>().ok()?, y.trim().parse::<i32>().ok()?))
+        });
+        let quiet = std::env::var_os("VICTORY_WINDOW_QUIET").is_some_and(|v| v == "1");
+        let (mut x, mut y) = pos.unwrap_or((CW_USEDEFAULT, CW_USEDEFAULT));
+        let (mut w, mut h) = (rect.right - rect.left, rect.bottom - rect.top);
+        let mut style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
+        // `VICTORY_BORDERLESS=1`: a window without borders over the whole
+        // primary screen (the picture stretched to it), as a game in
+        // borderless full screen is: what the driver's frame generation
+        // (AMD Fluid Motion Frames) looks for.
+        if std::env::var_os("VICTORY_BORDERLESS").is_some_and(|v| v == "1") {
+            style = WS_POPUP | WS_VISIBLE;
+            (x, y) = (0, 0);
+            (w, h) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+        }
+        // `VICTORY_FULLSCREEN=1`: the primary screen is set to the title's
+        // size while it runs (Windows gives the desktop its own mode back
+        // when the process ends), under a window without borders of that
+        // size: the picture is the screen's, with no stretching by the
+        // desktop, as AMD Fluid Motion Frames wants it.
+        if std::env::var_os("VICTORY_FULLSCREEN").is_some_and(|v| v == "1") {
+            use windows::Win32::Graphics::Gdi::{
+                CDS_FULLSCREEN, ChangeDisplaySettingsW, DEVMODEW, DISP_CHANGE_SUCCESSFUL, DM_PELSHEIGHT, DM_PELSWIDTH,
+            };
+            let mut mode = DEVMODEW {
+                dmSize: size_of::<DEVMODEW>() as u16,
+                dmPelsWidth: width,
+                dmPelsHeight: height,
+                dmFields: DM_PELSWIDTH | DM_PELSHEIGHT,
+                ..Default::default()
+            };
+            let changed = ChangeDisplaySettingsW(Some(&mut mode), CDS_FULLSCREEN);
+            tracing::info!(width, height, ok = changed == DISP_CHANGE_SUCCESSFUL, "screen set to the title's size (VICTORY_FULLSCREEN)");
+            if changed == DISP_CHANGE_SUCCESSFUL {
+                style = WS_POPUP | WS_VISIBLE;
+                (x, y, w, h) = (0, 0, width as i32, height as i32);
+            }
+        }
         CreateWindowExW(
-            WINDOW_EX_STYLE(0),
+            if quiet { WS_EX_NOACTIVATE } else { WINDOW_EX_STYLE(0) },
             CLASS,
             w!("VIctory"),
-            WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-            CW_USEDEFAULT,
-            CW_USEDEFAULT,
-            rect.right - rect.left,
-            rect.bottom - rect.top,
+            style,
+            x,
+            y,
+            w,
+            h,
             None,
             None,
             Some(instance.into()),

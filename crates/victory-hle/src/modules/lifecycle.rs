@@ -111,6 +111,7 @@ pub extern "system" fn CreateWindowExW(
     param: *const c_void,
 ) -> HWND {
     let (x, y, width, height) = fit(parent, x, y, width, height);
+    let (ex_style, style, x, y, width, height) = placed(parent, ex_style, style, x, y, width, height);
     // SAFETY: the title's own arguments, forwarded (the size fitted).
     let hwnd = unsafe {
         wm::CreateWindowExW(
@@ -119,6 +120,61 @@ pub extern "system" fn CreateWindowExW(
     };
     hook(hwnd);
     hwnd
+}
+
+/// Where and how the title's top-level window goes, by our switches:
+/// `VICTORY_WINDOW_POS=x,y` (its corner), `VICTORY_WINDOW_QUIET=1` (it does
+/// not take the focus), `VICTORY_BORDERLESS=1` (no borders, over the whole
+/// primary screen) and `VICTORY_FULLSCREEN=1` (the primary screen set to
+/// `VICTORY_FULLSCREEN_SIZE`, 1920x1080 if unset, while the title runs, under
+/// a window without borders of that size: the picture is the screen's, with
+/// no stretching by the desktop, as AMD Fluid Motion Frames wants it;
+/// Windows gives the desktop its mode back when the process ends).
+fn placed(parent: HWND, ex_style: u32, style: u32, x: i32, y: i32, w: i32, h: i32) -> (u32, u32, i32, i32, i32, i32) {
+    let (mut ex_style, mut style, mut x, mut y, mut w, mut h) = (ex_style, style, x, y, w, h);
+    tracing::info!(top = parent.is_null(), style = format_args!("{style:#x}"), x, y, w, h, fullscreen = ?std::env::var("VICTORY_FULLSCREEN").ok(), "a window of the title");
+    if !parent.is_null() || style & wm::WS_CHILD != 0 {
+        return (ex_style, style, x, y, w, h);
+    }
+    let on = |name: &str| std::env::var_os(name).is_some_and(|v| v == "1");
+    if let Some((px, py)) = std::env::var("VICTORY_WINDOW_POS").ok().and_then(|v| {
+        let (a, b) = v.split_once(',')?;
+        Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
+    }) {
+        (x, y) = (px, py);
+    }
+    if on("VICTORY_WINDOW_QUIET") {
+        ex_style |= wm::WS_EX_NOACTIVATE;
+    }
+    if on("VICTORY_BORDERLESS") {
+        style = wm::WS_POPUP | wm::WS_VISIBLE;
+        ex_style &= !(wm::WS_EX_WINDOWEDGE | wm::WS_EX_CLIENTEDGE | wm::WS_EX_DLGMODALFRAME);
+        // SAFETY: plain queries.
+        (x, y, w, h) = (0, 0, unsafe { wm::GetSystemMetrics(wm::SM_CXSCREEN) }, unsafe { wm::GetSystemMetrics(wm::SM_CYSCREEN) });
+    }
+    if on("VICTORY_FULLSCREEN") {
+        use windows_sys::Win32::Graphics::Gdi::{CDS_FULLSCREEN, ChangeDisplaySettingsW, DEVMODEW, DISP_CHANGE_SUCCESSFUL, DM_PELSHEIGHT, DM_PELSWIDTH};
+        let (mw, mh) = std::env::var("VICTORY_FULLSCREEN_SIZE")
+            .ok()
+            .and_then(|v| parse_window_limit(&v))
+            .unwrap_or((1920, 1080));
+        // SAFETY: a zeroed mode record with its size and the fields set.
+        let changed = unsafe {
+            let mut mode: DEVMODEW = std::mem::zeroed();
+            mode.dmSize = size_of::<DEVMODEW>() as u16;
+            mode.dmPelsWidth = mw as u32;
+            mode.dmPelsHeight = mh as u32;
+            mode.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
+            ChangeDisplaySettingsW(&mode, CDS_FULLSCREEN)
+        };
+        tracing::info!(mw, mh, ok = changed == DISP_CHANGE_SUCCESSFUL, code = changed, "screen set to the title's size (VICTORY_FULLSCREEN)");
+        if changed == DISP_CHANGE_SUCCESSFUL {
+            style = wm::WS_POPUP | wm::WS_VISIBLE;
+            ex_style &= !(wm::WS_EX_WINDOWEDGE | wm::WS_EX_CLIENTEDGE | wm::WS_EX_DLGMODALFRAME);
+            (x, y, w, h) = (0, 0, mw, mh);
+        }
+    }
+    (ex_style, style, x, y, w, h)
 }
 
 /// See [`CreateWindowExW`].
