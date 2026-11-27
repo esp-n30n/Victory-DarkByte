@@ -1,7 +1,8 @@
 # Mejoras para PC (rama `a-publier`)
 
-Cambios sobre [Belobug/VIctory-Belobug-AMD](https://github.com/Belobug/VIctory-Belobug-AMD)
-medidos en un PC: Windows 10 19045, Intel i5-14600K (6 núcleos rápidos + 8 lentos),
+Cambios sobre el fork de Belobug (`Belobug/VIctory-Belobug-AMD`, basado en
+`avatarmanz/VIctory-7900XTX`; los dos repositorios ya no están en GitHub, su historia
+completa sigue aquí) de [VIctory](https://github.com/Marvisak/VIctory), medidos en un PC: Windows 10 19045, Intel i5-14600K (6 núcleos rápidos + 8 lentos),
 AMD Radeon RX 7800 XT 16 GB, 32 GB de RAM, perfil Series S.
 
 **Este repositorio no contiene nada del juego.** Hace falta tu propia copia.
