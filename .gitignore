@@ -79,3 +79,5 @@ Thumbs.db
 
 # Second build folder used while a build is running
 /target-alt/
+/tools/launcher/*.exe
+/tools/launcher/strings-check.txt
