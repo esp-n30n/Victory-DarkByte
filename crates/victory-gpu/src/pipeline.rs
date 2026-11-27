@@ -479,7 +479,7 @@ pub(crate) fn making() -> u64 {
 static DROPS: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None);
 
 /// Shader hashes as printed in the pipeline diagnostics.
-#[cfg(all(windows, feature = "diagnostics"))]
+#[cfg(windows)]
 fn parse_skip_hashes(value: &str) -> Vec<String> {
     value
         .split(',')
@@ -499,12 +499,29 @@ fn parse_skip_hashes(value: &str) -> Vec<String> {
         .collect()
 }
 
-#[cfg(all(windows, feature = "diagnostics"))]
+/// The screen-space reflection programs of the retail build (`VICTORY_NO_SSR`).
+#[cfg(windows)]
+const SSR_PROGRAMS: [&str; 4] = ["4be59685cba35bdf", "edb8e66237fc38e6", "7168dd781ca7efb9", "11276d0c8bbe180a"];
+
+#[cfg(windows)]
 fn skipped_shader(p: &Pipeline) -> Option<&str> {
     static HASHES: OnceLock<Vec<String>> = OnceLock::new();
     let hashes = HASHES.get_or_init(|| {
         let value = std::env::var("VICTORY_SKIP_PIPELINES").unwrap_or_default();
-        parse_skip_hashes(&value)
+        let mut hashes = parse_skip_hashes(&value);
+        // `VICTORY_NO_SSR=1`: the title's screen-space reflections are left
+        // out (retail 1.0.2.1: the resolve and its three ray passes). Their
+        // translation leaves white blotches on floors and counters indoors
+        // (runs s2/s3/s4: gone without them, nothing else changed).
+        // `VICTORY_NO_SSR=opaque`: only the ray passes of opaque and alpha
+        // surfaces (the blotches are on floors and counters); water keeps
+        // its reflections.
+        match std::env::var("VICTORY_NO_SSR").as_deref() {
+            Ok("1") => hashes.extend(SSR_PROGRAMS.iter().map(|h| (*h).to_owned())),
+            Ok("opaque") => hashes.extend(["edb8e66237fc38e6", "7168dd781ca7efb9"].iter().map(|h| (*h).to_owned())),
+            _ => {}
+        }
+        hashes
     });
     if hashes.is_empty() {
         return None;
@@ -515,9 +532,21 @@ fn skipped_shader(p: &Pipeline) -> Option<&str> {
         .map(|shader| shader.hash.as_str())
 }
 
-#[cfg(all(windows, feature = "diagnostics"))]
+#[cfg(windows)]
 pub(crate) fn is_skipped(this: This) -> bool {
-    !this.is_null() && skipped_shader(pipeline(this)).is_some()
+    if this.is_null() {
+        return false;
+    }
+    let Some(hash) = skipped_shader(pipeline(this)) else {
+        return false;
+    };
+    static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
+    if !said.iter().any(|h| h == hash) {
+        tracing::info!(hash, "a program of the title left out (VICTORY_SKIP_PIPELINES / VICTORY_NO_SSR)");
+        said.push(hash.to_owned());
+    }
+    true
 }
 
 /// Counts a draw or dispatch of `this` intentionally skipped or dropped
