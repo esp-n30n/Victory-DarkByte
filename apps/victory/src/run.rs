@@ -83,6 +83,9 @@ pub fn run(
         unsafe { std::env::set_var("VICTORY_DISPLAY_MODE", "3840x2160") };
         let cache = cfg.cache_subdir(&format!("images/fsr-{}-4k-sdr", preset.name()))?;
         victory_loader::load(&prepared, &cache)?
+    } else if let Some(renderer) = fsr_4k::force_renderer(&mut prepared)? {
+        let cache = cfg.cache_subdir(&format!("images/renderer-{renderer}"))?;
+        victory_loader::load(&prepared, &cache)?
     } else {
         victory_loader::load(&prepared, &images)?
     };

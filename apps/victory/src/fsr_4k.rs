@@ -141,6 +141,31 @@ pub(super) fn prepare_fsr_4k(image: &mut PreparedImage, preset: FsrPreset) -> Re
     Ok(())
 }
 
+/// `VICTORY_TEMPORAL_RENDERER=<6|7>`: the title's temporal renderer chosen
+/// outright instead of by its capability check (retail build only; 7 is the
+/// FidelityFX SDK one, 6 the other). Returns the renderer if patched.
+pub(super) fn force_renderer(image: &mut PreparedImage) -> Result<Option<u8>> {
+    let Ok(value) = std::env::var("VICTORY_TEMPORAL_RENDERER") else {
+        return Ok(None);
+    };
+    let renderer: u8 = match value.trim() {
+        "6" => 6,
+        "7" => 7,
+        _ => return Ok(None),
+    };
+    ensure!(
+        image.original_hash.to_hex().as_str() == RETAIL_BUILD,
+        "VICTORY_TEMPORAL_RENDERER is for the retail build only"
+    );
+    ensure!(
+        *field::<8>(image, 0x007e_9421)? == [0xb8, 6, 0, 0, 0, 0x0f, 0x45, 0xc1],
+        "Unexpected temporal renderer selection"
+    );
+    *field::<8>(image, 0x007e_9421)? = [0xb8, renderer, 0, 0, 0, 0x90, 0x90, 0x90];
+    tracing::info!(renderer, "temporal renderer forced (VICTORY_TEMPORAL_RENDERER)");
+    Ok(Some(renderer))
+}
+
 fn field<const N: usize>(image: &mut PreparedImage, rva: u32) -> Result<&mut [u8; N]> {
     let offset = image
         .info
