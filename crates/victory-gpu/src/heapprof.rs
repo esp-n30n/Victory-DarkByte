@@ -190,7 +190,7 @@ fn report_loop() {
             total += e.size as u64;
         }
         let mut list: Vec<_> = by.into_iter().collect();
-        list.sort_by(|a, b| b.1.0.cmp(&a.1.0));
+        list.sort_by_key(|e| std::cmp::Reverse(e.1.0));
         let scale = 1u64 << RATE_BITS;
         let lines: Vec<String> = list
             .iter()

@@ -242,7 +242,7 @@ fn report(
                 }
             }
             let mut list: Vec<(String, u32)> = by.into_iter().collect();
-            list.sort_by(|a, b| b.1.cmp(&a.1));
+            list.sort_by_key(|e| std::cmp::Reverse(e.1));
             let lines: Vec<String> = list
                 .iter()
                 .take(60)
@@ -287,7 +287,7 @@ fn report(
         }
         {
             let mut list: Vec<(String, u32)> = lines_of.into_iter().collect();
-            list.sort_by(|a, b| b.1.cmp(&a.1));
+            list.sort_by_key(|e| std::cmp::Reverse(e.1));
             let lines: Vec<String> = list
                 .iter()
                 .take(60)
@@ -308,7 +308,7 @@ fn report(
         }
         for (what, map) in [("charged to ours", own), ("ours -> foreign", pair)] {
             let mut list: Vec<(String, u32)> = map.into_iter().collect();
-            list.sort_by(|a, b| b.1.cmp(&a.1));
+            list.sort_by_key(|e| std::cmp::Reverse(e.1));
             let lines: Vec<String> = list
                 .iter()
                 .take(50)

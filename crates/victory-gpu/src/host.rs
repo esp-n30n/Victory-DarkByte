@@ -10066,14 +10066,14 @@ fn full_screen_window(hwnd: HWND, width: u32, height: u32) {
             use windows::Win32::Graphics::Gdi::{
                 CDS_FULLSCREEN, ChangeDisplaySettingsW, DEVMODEW, DISP_CHANGE_SUCCESSFUL, DM_PELSHEIGHT, DM_PELSWIDTH,
             };
-            let mut mode = DEVMODEW {
+            let mode = DEVMODEW {
                 dmSize: size_of::<DEVMODEW>() as u16,
                 dmPelsWidth: width,
                 dmPelsHeight: height,
                 dmFields: DM_PELSWIDTH | DM_PELSHEIGHT,
                 ..Default::default()
             };
-            let changed = ChangeDisplaySettingsW(Some(&mut mode), CDS_FULLSCREEN);
+            let changed = ChangeDisplaySettingsW(Some(&mode), CDS_FULLSCREEN);
             tracing::info!(width, height, ok = changed == DISP_CHANGE_SUCCESSFUL, code = changed.0, "screen set to the picture's size (VICTORY_FULLSCREEN)");
             if changed == DISP_CHANGE_SUCCESSFUL {
                 (w, h) = (width as i32, height as i32);
@@ -10699,14 +10699,14 @@ fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
             use windows::Win32::Graphics::Gdi::{
                 CDS_FULLSCREEN, ChangeDisplaySettingsW, DEVMODEW, DISP_CHANGE_SUCCESSFUL, DM_PELSHEIGHT, DM_PELSWIDTH,
             };
-            let mut mode = DEVMODEW {
+            let mode = DEVMODEW {
                 dmSize: size_of::<DEVMODEW>() as u16,
                 dmPelsWidth: width,
                 dmPelsHeight: height,
                 dmFields: DM_PELSWIDTH | DM_PELSHEIGHT,
                 ..Default::default()
             };
-            let changed = ChangeDisplaySettingsW(Some(&mut mode), CDS_FULLSCREEN);
+            let changed = ChangeDisplaySettingsW(Some(&mode), CDS_FULLSCREEN);
             tracing::info!(width, height, ok = changed == DISP_CHANGE_SUCCESSFUL, "screen set to the title's size (VICTORY_FULLSCREEN)");
             if changed == DISP_CHANGE_SUCCESSFUL {
                 style = WS_POPUP | WS_VISIBLE;
