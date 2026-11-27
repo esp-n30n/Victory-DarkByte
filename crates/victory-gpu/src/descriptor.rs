@@ -1189,10 +1189,59 @@ fn shape_of(unordered: bool, resource: &[u32; 14], desc: &[u32; 16]) -> (Shape, 
     let mut rest = [0u32; 14];
     rest[..10].copy_from_slice(&desc[..10]);
     rest[10..].copy_from_slice(&desc[12..]);
+    let mut resource = *resource;
+    if padding_cleared() {
+        clear_padding(unordered, &mut resource, &mut rest);
+    }
     (
-        (unordered, *resource, rest),
+        (unordered, resource, rest),
         u64::from(desc[10]) | u64::from(desc[11]) << 32,
     )
+}
+
+/// Whether the bytes the structures leave unused are zeroed before a placed
+/// view's shape is kept (`VICTORY_SHAPE_PADDING=0`: kept as the title left
+/// them). The title leaves whatever was on its stack there, so nearly every
+/// placed view had a shape of its own: 600,000 shapes in four minutes in the
+/// open world, never given back (the heap grew by some 40 MB a minute and the
+/// frame rate fell from 22 to 17 fps in 25 minutes as Windows paged it out).
+fn padding_cleared() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_SHAPE_PADDING").is_none_or(|v| v != "0"))
+}
+
+/// Zeroes the unused words of a resource description and of a shader
+/// resource view description (in the host's layout) that nothing reads.
+fn clear_padding(unordered: bool, resource: &mut [u32; 14], rest: &mut [u32; 14]) {
+    // D3D12_RESOURCE_DESC: Dimension, [pad], Alignment (u64), Width (u64),
+    // Height, DepthOrArraySize and MipLevels, Format, SampleDesc (2),
+    // Layout, Flags, [pad].
+    resource[1] = 0;
+    resource[13] = 0;
+    if unordered {
+        return;
+    }
+    // D3D12_SHADER_RESOURCE_VIEW_DESC: Format, ViewDimension,
+    // Shader4ComponentMapping, [pad], then a union of 6 words (8-aligned)
+    // whose used words depend on the dimension.
+    rest[3] = 0;
+    let used = match rest[1] {
+        1 => 5,  // buffer: first element (u64), count, stride, flags
+        2 => 3,  // 1D: most detailed mip, mip levels, min LOD clamp
+        3 => 5,  // 1D array: + first slice, array size
+        4 => 4,  // 2D: + plane slice
+        5 => 6,  // 2D array: + first slice, array size
+        6 => 1,  // 2D multisampled (one unused word)
+        7 => 2,  // 2D multisampled array: first slice, array size
+        8 => 3,  // 3D
+        9 => 3,  // cube
+        10 => 5, // cube array: + first 2D slice, cube count
+        11 => 2, // ray-tracing structure: its location (u64)
+        _ => 6,
+    };
+    for word in &mut rest[4 + used..10] {
+        *word = 0;
+    }
 }
 
 /// The record words that name the view of placed memory at `address` with
@@ -1214,6 +1263,11 @@ impl Views {
         let at = self.shapes.len() as u32;
         self.shapes.push(shape);
         self.shape_index.insert(shape, at);
+        #[cfg(feature = "diagnostics")]
+        if at > 0 && at % 200_000 == 0 {
+            let older = self.shapes[at as usize - 1000];
+            tracing::info!(shapes = at, ?shape, ?older, "placed view shapes: the newest and one 1000 before");
+        }
         Some(at)
     }
 
