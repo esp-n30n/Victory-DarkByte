@@ -35,7 +35,7 @@ Options in the launcher:
 |---|---|
 | Borderless fullscreen | Fills the monitor (needed for AMD Fluid Motion Frames) |
 | FPS counter | Shows fps in the top-left corner; F3 hides it |
-| Series X profile | Higher resolution; needs more RAM (32 GB recommended) |
+| Series X profile | Higher resolution; uses more RAM (with 32 GB it can run out and stutter) |
 | Show in Discord | "Playing ..." in Discord while the game runs. Create an application at <https://discord.com/developers/applications>, name it as you want it shown, and paste its *Application ID* |
 
 Saves, shader cache and logs stay inside the launcher's folder (`data\`, `cache\`,
@@ -46,10 +46,12 @@ Prefer no launcher? [`scripts/play.cmd`](scripts/play.cmd) does the same: edit
 
 ## Requirements
 
-- Windows 10 (19045) or 11, 64-bit
-- A DirectX 12 GPU with 12 GB+ of video memory (tested on an RX 7800 XT 16 GB)
-- 32 GB of RAM recommended (16 GB may work with the Series S profile)
-- A modern 6-core CPU or better (tested on an i5-14600K)
+- Windows 10 or 11, 64-bit
+- A DirectX 12 GPU with Shader Model 6.6 and mesh shaders (AMD RX 6000/7000/9000,
+  NVIDIA RTX 2000 or newer); tested on an RX 7800 XT 16 GB
+- A CPU with AVX2 (Intel 4th gen or newer, AMD Ryzen); tested on an i5-14600K
+- 32 GB of RAM at least (the game uses about 27 GB; 16 GB is not enough)
+- About 2 GB free for the shader cache
 
 ## Build it yourself
 
