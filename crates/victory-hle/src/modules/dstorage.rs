@@ -628,12 +628,25 @@ fn scheduler() -> Option<&'static Scheduler> {
         })
         .as_ref()?;
     STARTED.call_once(|| {
-        let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+        // `VICTORY_DSTORAGE_WORKERS=<n>`: that many workers (else one per
+        // logical processor); `VICTORY_DSTORAGE_SLOW=1`: they run on the slow
+        // cores, below normal, leaving the fast ones to what a frame waits for.
+        let workers = std::env::var("VICTORY_DSTORAGE_WORKERS")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .filter(|&n| n > 0)
+            .unwrap_or_else(|| std::thread::available_parallelism().map_or(4, |n| n.get()));
+        let slow = std::env::var_os("VICTORY_DSTORAGE_SLOW").is_some_and(|v| v == "1");
         let started = (0..workers)
             .filter(|i| {
                 std::thread::Builder::new()
                     .name(format!("dstorage {i}"))
-                    .spawn(|| work(scheduler))
+                    .spawn(move || {
+                        if slow {
+                            victory_gpu::cores::keep_on_slow_cores("dstorage");
+                        }
+                        work(scheduler)
+                    })
                     .is_ok()
             })
             .count();

@@ -275,6 +275,28 @@ fn ask(what: &str, from: u32) {
     tracing::info!(what, fast = fast.len(), of, "the thread is kept on the fast cores (VICTORY_FAST_CORES=0: not)");
 }
 
+/// Asks the system to run the calling thread on the slow cores only (where
+/// the processor has two kinds) and below normal priority: for bulk work no
+/// frame waits for (streaming's decompression), so that it leaves the fast
+/// cores to the threads a frame does wait for. Nothing where all cores are
+/// alike.
+pub fn keep_on_slow_cores(what: &str) {
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentThread, SetThreadPriority, SetThreadSelectedCpuSets, THREAD_PRIORITY_BELOW_NORMAL,
+    };
+    let sets = cpu_sets();
+    let best = sets.iter().map(|c| c.1).max().unwrap_or(0);
+    let slow: Vec<u32> = sets.iter().filter(|c| c.1 != best).map(|c| c.0).collect();
+    // SAFETY: plain calls on our own thread with the system's own set ids.
+    unsafe {
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        if !slow.is_empty() {
+            SetThreadSelectedCpuSets(GetCurrentThread(), slow.as_ptr(), slow.len() as u32);
+        }
+    }
+    tracing::info!(what, slow = slow.len(), of = sets.len(), "the thread is kept on the slow cores, below normal");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
