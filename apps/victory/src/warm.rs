@@ -218,6 +218,17 @@ fn child(mut process: Child, mut each: impl FnMut(usize, f64, bool)) -> Result<O
     if well {
         return Ok(None);
     }
+    // Ended from outside (Ctrl+C, its console closed, Windows shutting down):
+    // not the pipeline's doing, so nothing is put on the list of those the
+    // compiler crashes on (8 of 10 entries of a list were that, and their
+    // effects were then never drawn).
+    const STATUS_CONTROL_C_EXIT: u32 = 0xC000_013A;
+    if !hung.load(Ordering::Relaxed)
+        && let Ok(s) = &status
+        && s.code().is_some_and(|c| c as u32 == STATUS_CONTROL_C_EXIT)
+    {
+        anyhow::bail!("warm worker interrupted from outside (Ctrl+C, closed or shutdown): nothing marked bad");
+    }
     let why = if hung.load(Ordering::Relaxed) {
         format!("hung for {} s", LONGEST.as_secs())
     } else {
