@@ -724,7 +724,6 @@ class MainForm : DarkForm
     static readonly string[][] Tuning = {
         new[] { "VICTORY_PORT_CONSTANTS", "1" }, new[] { "VICTORY_PORT_JOURNAL", "1" }, new[] { "VICTORY_PORT_CBV", "1" },
         new[] { "VICTORY_PIPELINE_WAIT_MS", "150" }, new[] { "VICTORY_CARD_BUFFERS_MIN_KB", "256" }, new[] { "VICTORY_LAND_SKIP", "1" },
-        new[] { "VICTORY_DSTORAGE_SLOW", "1" }, new[] { "VICTORY_DSTORAGE_WORKERS", "4" },
         new[] { "VICTORY_TEMPORAL_RENDERER", "6" }, new[] { "VICTORY_NO_SSR", "opaque" }, new[] { "VICTORY_AMBIENT", "constant:0.3" },
         new[] { "VICTORY_PIPELINE_BOOK", "1" }, new[] { "VICTORY_TEXTURE_NO_WAIT", "1" }, new[] { "VICTORY_RELAY", "2" },
         new[] { "VICTORY_WIDE_BACK", "1" }, new[] { "VICTORY_CARD_REHASH_RUNS", "1" }, new[] { "VICTORY_JOIN_COPIES", "1" },

@@ -36,7 +36,7 @@ work to the GPU (~36 ms), the title's own render thread (~31 ms) and the GPU
 | Flicker while moving | `VICTORY_PIPELINE_WAIT_MS=150` | Objects whose pipeline is still compiling no longer blink (toggling pixels 1.15 % → 0.03 %) |
 | Indoor light | `VICTORY_AMBIENT=constant:0.3` | A room no longer lights up only when you look at the window |
 | Skipping programs in release | `VICTORY_SKIP_PIPELINES` outside diagnostics builds | |
-| Decompression | `VICTORY_DSTORAGE_WORKERS=4`, `VICTORY_DSTORAGE_SLOW=1` | ~+1 fps on hybrid CPUs |
+| Decompression | `VICTORY_DSTORAGE_WORKERS=<n>`, `VICTORY_DSTORAGE_SLOW=1` (options; not used) | Limiting it to 4 slow cores made high-detail objects arrive late (pop-in) and was not faster in a repeat (24.6 vs 25.8 fps), so the launcher keeps the default: one worker per thread |
 | Closing | Closing any game window ends the process | |
 | Borderless fullscreen | `VICTORY_BORDERLESS=1`: our own window, picture composed at the monitor's resolution | Needed for AMD Fluid Motion Frames (which does not kick in below its minimum fps) |
 | FPS counter | `VICTORY_PANEL=1` (F3 hides it) | |

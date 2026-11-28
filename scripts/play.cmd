@@ -24,8 +24,6 @@ set "VICTORY_PORT_CBV=1"
 set "VICTORY_PIPELINE_WAIT_MS=150"
 set "VICTORY_CARD_BUFFERS_MIN_KB=256"
 set "VICTORY_LAND_SKIP=1"
-set "VICTORY_DSTORAGE_SLOW=1"
-set "VICTORY_DSTORAGE_WORKERS=4"
 rem Picture: clean renderer (no VHS look), floor reflections fixed, stable indoor light
 set "VICTORY_TEMPORAL_RENDERER=6"
 set "VICTORY_NO_SSR=opaque"
