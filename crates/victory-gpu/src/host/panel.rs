@@ -309,13 +309,27 @@ fn cpu_name() -> &'static str {
                 .replace("12-Core Processor", "")
                 .replace("6-Core Processor", "")
                 .replace("Processor", "");
-            clean.split_whitespace().collect::<Vec<_>>().join(" ")
+            tidy_cpu_name(&clean)
         }
         #[cfg(not(target_arch = "x86_64"))]
         {
             "CPU".to_owned()
         }
     })
+}
+
+/// Drops the trademark marks Intel puts in its brand string ("Intel(R) Core(TM)"):
+/// the panel font has no parentheses and drew them as "INTELORO COREOTMO". Also
+/// drops the "CPU @ 3.50GHz" tail older Intel parts carry.
+fn tidy_cpu_name(name: &str) -> String {
+    let mut s = name.to_owned();
+    for mark in ["(R)", "(r)", "(TM)", "(tm)", "(C)", "(c)", "®", "™"] {
+        s = s.replace(mark, " ");
+    }
+    if let Some(at) = s.find(" @ ") {
+        s.truncate(at);
+    }
+    s.split_whitespace().filter(|w| *w != "CPU").collect::<Vec<_>>().join(" ")
 }
 
 /// Adapter name and dedicated VRAM size from DXGI, queried once.
@@ -943,6 +957,13 @@ mod tests {
                 assert_ne!(glyph(*a), glyph(*b), "{} {}", *a as char, *b as char);
             }
         }
+    }
+
+    #[test]
+    fn intel_trademarks_are_dropped() {
+        assert_eq!(tidy_cpu_name("Intel(R) Core(TM) i5-14600K"), "Intel Core i5-14600K");
+        assert_eq!(tidy_cpu_name("Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz"), "Intel Xeon E5-2680 v4");
+        assert_eq!(tidy_cpu_name("AMD Ryzen 7 9800X3D"), "AMD Ryzen 7 9800X3D");
     }
 
     #[test]
