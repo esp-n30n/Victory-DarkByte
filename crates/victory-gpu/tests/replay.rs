@@ -136,6 +136,20 @@ fn mesh(device: &ID3D12Device, blend: D3D12_BLEND_DESC) -> Option<(Made, ID3D12C
         if o.MeshShaderTier == D3D12_MESH_SHADER_TIER_NOT_SUPPORTED {
             return None;
         }
+        // The shaders are Shader Model 6.6: the system runtime of Windows 10
+        // (test binaries do not load the Agility SDK) stops at 6.5 even on a
+        // card with mesh shaders, and refuses the pipeline (E_INVALIDARG).
+        let mut sm = D3D12_FEATURE_DATA_SHADER_MODEL {
+            HighestShaderModel: D3D_SHADER_MODEL_6_6,
+        };
+        let size = size_of::<D3D12_FEATURE_DATA_SHADER_MODEL>() as u32;
+        if device
+            .CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, (&raw mut sm).cast(), size)
+            .is_err()
+            || sm.HighestShaderModel.0 < D3D_SHADER_MODEL_6_6.0
+        {
+            return None;
+        }
         let root: ID3D12RootSignature = device.CreateRootSignature(0, &ms).unwrap();
         let mut formats = D3D12_RT_FORMAT_ARRAY {
             NumRenderTargets: 1,
