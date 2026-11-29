@@ -519,6 +519,181 @@ class DiscordStatus
     }
 }
 
+/// A rough frame rate for this PC, per preset. The model: a frame takes as long as the
+/// slower of the submit thread (one CPU core) and the GPU. Both are scaled from what the
+/// reference PC (i5-14600K, RX 7800 XT, 2560x1440) measured in game.
+static class Estimator
+{
+    // Reference milliseconds per frame: submit thread, GPU. perf, balanced, xbox, rt.
+    static readonly double[] RefCpuMs = { 27, 27, 48, 50 };
+    static readonly double[] RefGpuMs = { 39, 42, 46, 95 };
+    // Benchmark score (see Bench) of the reference i5-14600K.
+    public const double RefCpu = 10.3;
+
+    public static double Cpu;           // 0 until the benchmark is done
+    public static double Gpu = 1;       // relative to an RX 7800 XT
+    public static string GpuName = "";
+    public static double RamGb = 32;
+
+    /// Fills everything. Slow (about a second): call it off the UI thread.
+    public static void Measure()
+    {
+        try { RamGb = TotalRamGb(); } catch { }
+        try { FindGpu(); } catch { }
+        double best = 0;
+        try { for (int i = 0; i < 3; i++) best = Math.Max(best, Bench()); } catch { }
+        Cpu = best > 0 ? best : RefCpu;
+    }
+
+    /// Frames per second for a preset (0..3), before any frame cap.
+    public static int Fps(int preset)
+    {
+        preset = Math.Max(0, Math.Min(3, preset));
+        double cpu = Cpu > 0 ? Cpu : RefCpu;
+        double cpuMs = RefCpuMs[preset] * RefCpu / cpu;
+        var screen = Screen.PrimaryScreen.Bounds;
+        double pixels = Math.Max(0.25, screen.Width * (double)screen.Height / (2560.0 * 1440.0));
+        // The game renders at console resolution; only the final scaling grows with the screen.
+        double gpuMs = RefGpuMs[preset] * Math.Pow(pixels, 0.25) / Math.Max(0.05, Gpu);
+        double fps = 1000.0 / Math.Max(cpuMs, gpuMs);
+        if (LowRam()) fps *= 0.7;
+        return (int)Math.Max(1, Math.Round(fps));
+    }
+
+    /// The game keeps about 28 GB in use: below 32 GB installed, Windows pages it out.
+    public static bool LowRam() { return RamGb < 30; }
+
+    /// Single-core work like the submit thread's: dependent loads out of cache plus integer math.
+    /// Returns millions of steps per second.
+    public static double Bench()
+    {
+        int[] next = Chain(1 << 23); // 32 MB of ints: bigger than any desktop L3
+        int at = 0; uint h = 2166136261;
+        const int Steps = 4000000;
+        var sw = Stopwatch.StartNew();
+        for (int i = 0; i < Steps; i++)
+        {
+            at = next[at];
+            h = (h ^ (uint)at) * 16777619u;
+            h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+            at ^= (int)(h & 7); // the next load waits on the math too
+        }
+        sw.Stop();
+        Sink = h;
+        return Steps / sw.Elapsed.TotalSeconds / 1e6;
+    }
+    public static uint Sink;
+
+    static int[] chain;
+    static int[] Chain(int n)
+    {
+        if (chain != null) return chain;
+        // One cycle through all slots in random order (Sattolo), so every load misses.
+        var a = new int[n];
+        for (int i = 0; i < n; i++) a[i] = i;
+        var r = new Random(1234);
+        for (int i = n - 1; i > 0; i--) { int j = r.Next(i); int t = a[i]; a[i] = a[j]; a[j] = t; }
+        var next = new int[n];
+        for (int i = 0; i < n; i++) next[a[i]] = a[(i + 1) % n];
+        return chain = next;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    class MemoryStatus
+    {
+        public uint Length = (uint)Marshal.SizeOf(typeof(MemoryStatus));
+        public uint Load;
+        public ulong TotalPhys, AvailPhys, TotalPageFile, AvailPageFile, TotalVirtual, AvailVirtual, AvailExtended;
+    }
+    [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx([In, Out] MemoryStatus m);
+
+    static double TotalRamGb()
+    {
+        var m = new MemoryStatus();
+        return GlobalMemoryStatusEx(m) ? m.TotalPhys / (1024.0 * 1024 * 1024) : 32;
+    }
+
+    /// The display adapter with the most dedicated memory, from the registry.
+    static void FindGpu()
+    {
+        const string Class = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+        string name = ""; ulong vram = 0;
+        using (var root = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Class))
+        {
+            if (root == null) return;
+            foreach (string sub in root.GetSubKeyNames())
+            {
+                try
+                {
+                    using (var k = root.OpenSubKey(sub))
+                    {
+                        if (k == null) continue;
+                        string desc = k.GetValue("DriverDesc") as string;
+                        if (desc == null) continue;
+                        ulong mem = 0;
+                        object q = k.GetValue("HardwareInformation.qwMemorySize");
+                        if (q is long) mem = (ulong)(long)q;
+                        else if (q is byte[] && ((byte[])q).Length >= 8) mem = BitConverter.ToUInt64((byte[])q, 0);
+                        else
+                        {
+                            object d = k.GetValue("HardwareInformation.MemorySize");
+                            if (d is int) mem = (uint)(int)d;
+                            else if (d is byte[] && ((byte[])d).Length >= 4) mem = BitConverter.ToUInt32((byte[])d, 0);
+                        }
+                        if (name.Length == 0 || mem > vram) { name = desc; vram = mem; }
+                    }
+                }
+                catch { }
+            }
+        }
+        GpuName = name;
+        Gpu = Score(name, vram / (1024.0 * 1024 * 1024));
+    }
+
+    // Rough 1440p raster speed relative to an RX 7800 XT.
+    static readonly string[,] Table =
+    {
+        {"RTX 5090","2.3"},{"RTX 4090","2.0"},{"RTX 5080","1.55"},{"RTX 4080 SUPER","1.45"},{"RTX 4080","1.42"},
+        {"RTX 5070 TI","1.35"},{"RTX 4070 TI SUPER","1.25"},{"RTX 4070 TI","1.15"},{"RTX 5070","1.05"},{"RTX 4070 SUPER","1.05"},
+        {"RTX 4070","0.9"},{"RTX 5060 TI","0.75"},{"RTX 4060 TI","0.7"},{"RTX 5060","0.65"},{"RTX 4060","0.57"},
+        {"RTX 3090 TI","1.1"},{"RTX 3090","1.0"},{"RTX 3080 TI","0.98"},{"RTX 3080","0.92"},{"RTX 3070 TI","0.78"},
+        {"RTX 3070","0.72"},{"RTX 3060 TI","0.64"},{"RTX 3060","0.5"},{"RTX 3050","0.33"},
+        {"RTX 2080 TI","0.75"},{"RTX 2080 SUPER","0.65"},{"RTX 2080","0.62"},{"RTX 2070 SUPER","0.57"},{"RTX 2070","0.5"},
+        {"RTX 2060 SUPER","0.48"},{"RTX 2060","0.42"},{"GTX 1080 TI","0.5"},{"GTX 1080","0.4"},{"GTX 1070 TI","0.37"},
+        {"GTX 1070","0.33"},{"GTX 1660 TI","0.32"},{"GTX 1660 SUPER","0.32"},{"GTX 1660","0.29"},{"GTX 1650","0.2"},
+        {"RX 9070 XT","1.35"},{"RX 9070","1.2"},{"RX 9060 XT","0.75"},{"RX 7900 XTX","1.5"},{"RX 7900 XT","1.3"},
+        {"RX 7900 GRE","1.1"},{"RX 7800 XT","1.0"},{"RX 7700 XT","0.85"},{"RX 7600 XT","0.6"},{"RX 7600","0.57"},
+        {"RX 6950 XT","1.05"},{"RX 6900 XT","1.0"},{"RX 6800 XT","0.95"},{"RX 6800","0.82"},{"RX 6750 XT","0.72"},
+        {"RX 6700 XT","0.68"},{"RX 6700","0.6"},{"RX 6650 XT","0.55"},{"RX 6600 XT","0.52"},{"RX 6600","0.47"},
+        {"RX 6500 XT","0.25"},{"RX 5700 XT","0.45"},{"RX 5700","0.4"},{"RX 5600 XT","0.37"},
+        {"ARC B580","0.6"},{"ARC B570","0.52"},{"ARC A770","0.55"},{"ARC A750","0.5"},{"ARC A580","0.42"},{"ARC A380","0.2"},
+    };
+
+    /// The longest table name found in the adapter name wins ("RTX 4070 TI SUPER" over "RTX 4070").
+    public static double Score(string name, double vramGb)
+    {
+        string n = (name ?? "").ToUpperInvariant().Replace("NVIDIA", " ").Replace("GEFORCE", " ").Replace("AMD", " ").Replace("RADEON", " ").Replace("(TM)", " ").Replace("INTEL", " ");
+        n = " " + System.Text.RegularExpressions.Regex.Replace(n, @"\s+", " ").Trim() + " ";
+        string bestKey = null; double best = 0;
+        for (int i = 0; i < Table.GetLength(0); i++)
+        {
+            string key = Table[i, 0];
+            if (n.Contains(" " + key + " ") && (bestKey == null || key.Length > bestKey.Length))
+            {
+                bestKey = key;
+                best = double.Parse(Table[i, 1], System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+        if (bestKey != null) return best;
+        // Integrated graphics or a card the table does not know: go by its memory.
+        if (vramGb >= 15) return 0.9;
+        if (vramGb >= 11) return 0.7;
+        if (vramGb >= 7) return 0.5;
+        if (vramGb >= 5) return 0.38;
+        return 0.12;
+    }
+}
+
 class MainForm : DarkForm
 {
     public const string Version = "1.1.0";
@@ -527,7 +702,7 @@ class MainForm : DarkForm
     readonly string here = AppDomain.CurrentDomain.BaseDirectory;
     readonly Settings settings;
     readonly TextBox folder, discordId;
-    readonly Label folderLabel, folderState, status, note, ownCopy, optionsTitle, discordLabel;
+    readonly Label folderLabel, folderState, status, note, estimate, ownCopy, optionsTitle, discordLabel;
     readonly NeonButton play, browse, logButton, langButton, updateButton, minButton;
     readonly Toggle borderless, fps, discord;
     readonly Cycle graphics, fpsLimit;
@@ -570,6 +745,8 @@ class MainForm : DarkForm
         Controls.Add(play);
         status = MakeLabel(new Point(36, 370), new Size(448, 30), Theme.Text, Theme.Ui(13, FontStyle.Bold), Theme.Back);
         note = MakeLabel(new Point(36, 402), new Size(448, 44), Theme.Muted, Theme.Ui(9, FontStyle.Regular), Theme.Back);
+        estimate = MakeLabel(new Point(36, 446), new Size(448, 36), Theme.Cyan, Theme.Ui(9, FontStyle.Bold), Theme.Back);
+        new Thread(delegate () { Estimator.Measure(); try { BeginInvoke((MethodInvoker)ShowEstimate); } catch { } }) { IsBackground = true, Priority = ThreadPriority.AboveNormal }.Start();
 
         // Options card.
         optionsTitle = MakeLabel(new Point(530, 182), new Size(300, 20), Theme.Cyan, Theme.Ui(9, FontStyle.Bold), Theme.Card);
@@ -593,7 +770,7 @@ class MainForm : DarkForm
         borderless.Changed += delegate { Save(); };
         fps.Changed += delegate { Save(); };
         graphics.Changed += delegate { Save(); ShowPresetNote(); };
-        fpsLimit.Changed += delegate { Save(); };
+        fpsLimit.Changed += delegate { Save(); ShowEstimate(); };
         discord.Changed += delegate { Save(); discordId.Enabled = discord.Checked; };
         discordId.Enabled = discord.Checked;
 
@@ -662,7 +839,23 @@ class MainForm : DarkForm
     {
         if (game != null) return;
         K[] notes = { K.NotePerf, K.NoteBalanced, K.NoteXbox, K.NoteRt };
-        note.Text = Strings.T(notes[graphics.Index]) + Environment.NewLine + Strings.T(K.FirstRun);
+        // The notes carry the reference PC's frame rate in brackets; this PC's goes below instead.
+        string text = System.Text.RegularExpressions.Regex.Replace(Strings.T(notes[graphics.Index]), @"\s*[(（][^)）]*fps[^)）]*[)）]", "");
+        note.Text = text + Environment.NewLine + Strings.T(K.FirstRun);
+        ShowEstimate();
+    }
+
+    /// "On your PC: about N fps", capped by the chosen limit; empty until the benchmark ends.
+    void ShowEstimate()
+    {
+        if (estimate == null || graphics == null || fpsLimit == null) return;
+        if (Estimator.Cpu <= 0) { estimate.Text = ""; return; }
+        int fps = Estimator.Fps(graphics.Index);
+        int[] caps = { 30, 20, 18 };
+        fps = Math.Min(fps, caps[Math.Max(0, Math.Min(2, fpsLimit.Index))]);
+        string text = string.Format(Strings.T(K.Estimate), fps);
+        if (Estimator.LowRam()) text += " " + Strings.T(K.LowRam);
+        estimate.Text = text;
     }
 
     NeonButton MakeSmall(Point at, int width)
@@ -1164,6 +1357,19 @@ static class Program
             return;
         }
 
+        // --bench: what the estimator sees here (for calibrating RefCpu).
+        if (args.Length > 0 && args[0] == "--bench")
+        {
+            Estimator.Measure();
+            var sb = new StringBuilder();
+            sb.AppendLine("cpu " + Estimator.Cpu.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+            sb.AppendLine("gpu " + Estimator.GpuName + " = " + Estimator.Gpu);
+            sb.AppendLine("ram " + Estimator.RamGb.ToString("F1"));
+            for (int p = 0; p < 4; p++) sb.AppendLine("preset " + p + ": " + Estimator.Fps(p) + " fps");
+            File.WriteAllText(Path.Combine(here, "bench.txt"), sb.ToString());
+            return;
+        }
+
         if (args.Length > 0 && args[0] == "--check-strings")
         {
             var sb = new StringBuilder();
@@ -1180,6 +1386,7 @@ static class Program
         if (args.Length > 1 && args[0] == "--snapshot")
         {
             Strings.Use(args.Length > 2 ? args[2] : "en");
+            Estimator.Measure();
             Snap(new LanguageForm("en"), Path.Combine(args[1], "language.png"));
             var s = new Settings(Path.Combine(Path.GetTempPath(), "darkbyte-snapshot.ini"));
             s.Set("game_dir", @"C:\Games\MyGame");
