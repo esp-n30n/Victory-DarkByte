@@ -430,7 +430,7 @@ class DiscordStatus
 {
     /// The project's own Discord application ("Playing VIctory DarkByte"), so nobody needs
     /// one of their own; settings.ini's discord_id still overrides it.
-    public const string BuiltInId = "";
+    public const string BuiltInId = "1573501132582559744";
     public const string Page = "https://github.com/esp-n30n/Victory-DarkByte";
 
     readonly string id, state;
