@@ -27,8 +27,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("Launcher for the VIctory DarkByte compatibility layer")]
 [assembly: AssemblyCompany("DarkByte")]
 [assembly: AssemblyCopyright("GPL-3.0-or-later")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class Theme
 {
@@ -521,7 +521,7 @@ class DiscordStatus
 
 class MainForm : DarkForm
 {
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
     public const string Repo = "esp-n30n/Victory-DarkByte";
 
     readonly string here = AppDomain.CurrentDomain.BaseDirectory;
