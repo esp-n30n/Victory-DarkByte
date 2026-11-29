@@ -693,6 +693,7 @@ class MainForm : DarkForm
             Dialog.Info(this, e.Message);
             return;
         }
+        startedAt = DateTime.Now;
         game.EnableRaisingEvents = true;
         game.SynchronizingObject = this;
         game.Exited += delegate { GameExited(); };
@@ -752,10 +753,38 @@ class MainForm : DarkForm
         game = null;
         play.Text = "▶  " + Strings.T(K.Play);
         folder.Enabled = browse.Enabled = updateButton.Enabled = true;
-        if (code == 0 || code == 1) SetStatus(Strings.T(K.Closed), Theme.Text);
+        bool quick = (DateTime.Now - startedAt).TotalSeconds < 60;
+        string why = StartError(code, quick);
+        if (why == null && (code == 0 || code == 1)) SetStatus(Strings.T(K.Closed), Theme.Text);
         else SetStatus(Strings.T(K.Error), Theme.Bad);
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        if (why != null) { Dialog.Info(this, why); return; }
         Warm();
+    }
+
+    DateTime startedAt;
+
+    /// Why the game did not start, said to the player (a closed game: null).
+    /// victory.exe ends a failed start with "Error: ..." in its log and code 1;
+    /// a crash before it writes anything leaves only its exit code.
+    string StartError(int code, bool quick)
+    {
+        string error = null;
+        try
+        {
+            if (File.Exists(LogPath))
+            {
+                string[] lines = File.ReadAllLines(LogPath);
+                for (int i = lines.Length - 1; i >= Math.Max(0, lines.Length - 40); i--)
+                    if (lines[i].StartsWith("Error:")) { error = lines[i].Substring(6).Trim(); break; }
+            }
+        }
+        catch { }
+        if (error != null && error.Contains("AVX2")) return Strings.T(K.NoAvx2);
+        if (error != null) return string.Format(Strings.T(K.StartFailed), error);
+        if (quick && code != 0 && code != 1)
+            return string.Format(Strings.T(K.StartFailed), "victory.exe: 0x" + code.ToString("X8"));
+        return null;
     }
 
     /// Prepares in the background what the last session used, so the next one is smoother.

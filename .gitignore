@@ -81,3 +81,4 @@ Thumbs.db
 /target-alt/
 /tools/launcher/*.exe
 /tools/launcher/strings-check.txt
+/target-static/
