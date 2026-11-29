@@ -1213,19 +1213,45 @@ mod tests {
         return float4(p * 2.0 - 1.0, 0.5, 1.0);
     }";
 
-    /// Whether the device is on the software adapter (WARP).
+    /// Whether the device is on a software adapter: flagged so, or one of
+    /// Microsoft's own (vendor 0x1414: WARP, the Basic Render Driver), which
+    /// a GPU-less CI runner may report without the flag.
     fn adapter_is_software(device: &ID3D12Device) -> bool {
         use windows::Win32::Graphics::Dxgi::{
             CreateDXGIFactory2, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_CREATE_FACTORY_FLAGS, IDXGIAdapter1,
             IDXGIFactory4,
         };
-        // SAFETY: plain DXGI queries about the device's own adapter.
-        unsafe {
-            CreateDXGIFactory2::<IDXGIFactory4>(DXGI_CREATE_FACTORY_FLAGS(0))
-                .and_then(|f| f.EnumAdapterByLuid::<IDXGIAdapter1>(device.GetAdapterLuid()))
+        // SAFETY: plain DXGI queries about the device's own adapter and WARP.
+        let (desc, warp) = unsafe {
+            let luid = device.GetAdapterLuid();
+            let factory = CreateDXGIFactory2::<IDXGIFactory4>(DXGI_CREATE_FACTORY_FLAGS(0));
+            let desc = factory
+                .as_ref()
+                .map_err(Clone::clone)
+                .and_then(|f| f.EnumAdapterByLuid::<IDXGIAdapter1>(luid))
+                .and_then(|a| a.GetDesc1());
+            let warp = factory
+                .and_then(|f| f.EnumWarpAdapter::<IDXGIAdapter1>())
                 .and_then(|a| a.GetDesc1())
-                .is_ok_and(|d| d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0)
+                .is_ok_and(|w| w.AdapterLuid.LowPart == luid.LowPart && w.AdapterLuid.HighPart == luid.HighPart);
+            (desc, warp)
+        };
+        if warp {
+            eprintln!("adapter: WARP");
+            return true;
         }
+        let Ok(desc) = desc else {
+            eprintln!("adapter: not found by its LUID");
+            return false;
+        };
+        let name = String::from_utf16_lossy(&desc.Description);
+        eprintln!(
+            "adapter {} (vendor {:#06x}, flags {:#x})",
+            name.trim_end_matches('\0'),
+            desc.VendorId,
+            desc.Flags
+        );
+        desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0 || desc.VendorId == 0x1414
     }
 
     /// A graphics pipeline with `DepthBoundsTestEnable` loads back from the
