@@ -201,6 +201,68 @@ class Toggle : Control
     }
 }
 
+/// A setting with a few values: click for the next one, right-click for the
+/// one before.
+class Cycle : Control
+{
+    string[] items = new string[0];
+    int index;
+    public event EventHandler Changed;
+    public string Caption = "";
+
+    public string[] Items
+    {
+        get { return items; }
+        set { items = value ?? new string[0]; if (index >= items.Length) index = 0; Invalidate(); }
+    }
+
+    public int Index
+    {
+        get { return index; }
+        set
+        {
+            int n = items.Length == 0 ? 0 : ((value % items.Length) + items.Length) % items.Length;
+            if (n != index) { index = n; Invalidate(); if (Changed != null) Changed(this, EventArgs.Empty); }
+        }
+    }
+
+    public Cycle()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint |
+                 ControlStyles.ResizeRedraw, true);
+        Cursor = Cursors.Hand;
+        ForeColor = Theme.Text;
+        BackColor = Theme.Card;
+        Font = Theme.Ui(9.5f, FontStyle.Regular);
+        Height = 32;
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        if (items.Length > 0) Index = index + (e.Button == MouseButtons.Right ? -1 : 1);
+        base.OnMouseUp(e);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(BackColor);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var box = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        using (var path = Theme.Round(box, 8))
+        {
+            using (var br = new SolidBrush(Theme.Field)) g.FillPath(br, path);
+            using (var pen = new Pen(Theme.Line)) g.DrawPath(pen, path);
+        }
+        int split = Math.Min(118, Width / 3);
+        TextRenderer.DrawText(g, Caption, Theme.Ui(8.5f, FontStyle.Regular), new Rectangle(10, 0, split - 10, Height), Theme.Muted,
+            TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        string value = items.Length > 0 ? items[index] : "";
+        TextRenderer.DrawText(g, "◂  " + value + "  ▸", Theme.Ui(9.5f, FontStyle.Bold), new Rectangle(split, 0, Width - split - 8, Height),
+            Theme.Cyan, TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.EndEllipsis);
+    }
+}
+
 /// A frameless dark window that can be dragged by its top band.
 class DarkForm : Form
 {
@@ -467,7 +529,12 @@ class MainForm : DarkForm
     readonly TextBox folder, discordId;
     readonly Label folderLabel, folderState, status, note, ownCopy, optionsTitle, discordLabel;
     readonly NeonButton play, browse, logButton, langButton, updateButton, minButton;
-    readonly Toggle borderless, fps, discord, seriesX;
+    readonly Toggle borderless, fps, discord;
+    readonly Cycle graphics, fpsLimit;
+
+    // Graphics presets (ids saved in settings.ini) and frame limits.
+    static readonly string[] PresetIds = { "perf", "balanced", "xbox", "rt" };
+    static readonly string[] LimitIds = { "30", "20", "18" };
     readonly System.Windows.Forms.Timer anim;
     Process game;
     float phase;
@@ -506,19 +573,27 @@ class MainForm : DarkForm
 
         // Options card.
         optionsTitle = MakeLabel(new Point(530, 182), new Size(300, 20), Theme.Cyan, Theme.Ui(9, FontStyle.Bold), Theme.Card);
-        borderless = MakeToggle(212, settings.Flag("borderless", true));
-        fps = MakeToggle(250, settings.Flag("fps", true));
-        seriesX = MakeToggle(288, settings.Flag("series_x", false));
-        discord = MakeToggle(326, settings.Flag("discord", false));
-        discordLabel = MakeLabel(new Point(530, 366), new Size(300, 18), Theme.Muted, Theme.Ui(8.5f, FontStyle.Regular), Theme.Card);
-        discordId = new TextBox { Location = new Point(530, 388), Size = new Size(300, 26), BorderStyle = BorderStyle.FixedSingle,
+        graphics = MakeCycle(210);
+        fpsLimit = MakeCycle(248);
+        // Before presets there was one switch: the Series X profile.
+        string preset = settings.Get("preset", settings.Flag("series_x", false) ? "xbox" : "perf");
+        graphics.Items = new string[PresetIds.Length];
+        graphics.Index = Math.Max(0, Array.IndexOf(PresetIds, preset));
+        fpsLimit.Items = new string[LimitIds.Length];
+        fpsLimit.Index = Math.Max(0, Array.IndexOf(LimitIds, settings.Get("fps_limit", "30")));
+        borderless = MakeToggle(288, settings.Flag("borderless", true));
+        fps = MakeToggle(322, settings.Flag("fps", true));
+        discord = MakeToggle(356, settings.Flag("discord", false));
+        discordLabel = MakeLabel(new Point(530, 392), new Size(300, 18), Theme.Muted, Theme.Ui(8.5f, FontStyle.Regular), Theme.Card);
+        discordId = new TextBox { Location = new Point(530, 412), Size = new Size(300, 26), BorderStyle = BorderStyle.FixedSingle,
                                   BackColor = Theme.Field, ForeColor = Theme.Text, Font = Theme.Ui(10, FontStyle.Regular) };
         discordId.Text = settings.Get("discord_id", "");
         discordId.TextChanged += delegate { settings.Set("discord_id", discordId.Text.Trim()); settings.Save(); };
         Controls.Add(discordId);
         borderless.Changed += delegate { Save(); };
         fps.Changed += delegate { Save(); };
-        seriesX.Changed += delegate { Save(); };
+        graphics.Changed += delegate { Save(); ShowPresetNote(); };
+        fpsLimit.Changed += delegate { Save(); };
         discord.Changed += delegate { Save(); discordId.Enabled = discord.Checked; };
         discordId.Enabled = discord.Checked;
 
@@ -575,6 +650,21 @@ class MainForm : DarkForm
         return t;
     }
 
+    Cycle MakeCycle(int y)
+    {
+        var c = new Cycle { Location = new Point(530, y), Size = new Size(306, 32) };
+        Controls.Add(c);
+        return c;
+    }
+
+    /// Under the play button: what the chosen preset costs.
+    void ShowPresetNote()
+    {
+        if (game != null) return;
+        K[] notes = { K.NotePerf, K.NoteBalanced, K.NoteXbox, K.NoteRt };
+        note.Text = Strings.T(notes[graphics.Index]) + Environment.NewLine + Strings.T(K.FirstRun);
+    }
+
     NeonButton MakeSmall(Point at, int width)
     {
         var b = new NeonButton { Location = at, Size = new Size(width, 32), Font = Theme.Ui(9, FontStyle.Regular) };
@@ -586,7 +676,8 @@ class MainForm : DarkForm
     {
         settings.Set("borderless", borderless.Checked);
         settings.Set("fps", fps.Checked);
-        settings.Set("series_x", seriesX.Checked);
+        settings.Set("preset", PresetIds[graphics.Index]);
+        settings.Set("fps_limit", LimitIds[fpsLimit.Index]);
         settings.Set("discord", discord.Checked);
         settings.Save();
     }
@@ -601,14 +692,17 @@ class MainForm : DarkForm
         optionsTitle.Text = Strings.T(K.Options);
         borderless.Text = Strings.T(K.Borderless);
         fps.Text = Strings.T(K.Fps);
-        seriesX.Text = Strings.T(K.SeriesX);
+        graphics.Caption = Strings.T(K.Graphics);
+        graphics.Items = new[] { Strings.T(K.PresetPerf), Strings.T(K.PresetBalanced), Strings.T(K.PresetXbox), Strings.T(K.PresetRt) };
+        fpsLimit.Caption = Strings.T(K.FpsLimit);
+        fpsLimit.Items = new[] { Strings.T(K.LimitGame), "20", "18" };
         discord.Text = Strings.T(K.Discord);
         discordLabel.Text = Strings.T(K.DiscordId);
         logButton.Text = Strings.T(K.OpenLog);
         langButton.Text = Strings.T(K.Language);
         updateButton.Text = Strings.T(K.CheckUpdates);
         ownCopy.Text = Strings.T(K.OwnCopy);
-        note.Text = Strings.T(K.FirstRun);
+        ShowPresetNote();
         play.Text = game == null ? "▶  " + Strings.T(K.Play) : "■  " + Strings.T(K.Stop);
         if (game == null) SetStatus(Strings.T(K.Ready), Theme.Text);
         else SetStatus(Strings.T(K.Running), Theme.Good);
@@ -676,7 +770,9 @@ class MainForm : DarkForm
         string dir = folder.Text.Trim();
         Directory.CreateDirectory(Path.Combine(here, "logs"));
 
-        string console = seriesX.Checked ? "series-x" : "series-s";
+        string preset = PresetIds[graphics.Index];
+        bool seriesX = preset == "xbox" || preset == "rt";
+        string console = seriesX ? "series-x" : "series-s";
         string line = Quote(VictoryExe) + " run " + Quote(Path.Combine(dir, "game_scarlett_master.exe")) +
                       " --console " + console + " --execute > " + Quote(LogPath) + " 2>&1";
         var psi = new ProcessStartInfo("cmd.exe", "/s /c \"" + line + "\"")
@@ -692,7 +788,24 @@ class MainForm : DarkForm
         foreach (var kv in Tuning) env[kv[0]] = kv[1];
         if (fps.Checked) env["VICTORY_PANEL"] = "1";
         if (borderless.Checked) env["VICTORY_BORDERLESS"] = "1";
-        if (seriesX.Checked) env["VICTORY_OUTPUT"] = "1920x1080";
+        if (seriesX) env["VICTORY_OUTPUT"] = "1920x1080";
+        // Presets past "perf" (the tuned Series S settings above).
+        if (preset == "balanced" || preset == "xbox")
+        {
+            // Indirect light estimated from the frame (follows the hour and the
+            // lamps), never below a floor (black sand at night otherwise).
+            env["VICTORY_AMBIENT"] = "0.6";
+            env["VICTORY_AMBIENT_FLOOR"] = "0.15";
+        }
+        if (preset == "rt")
+        {
+            // The title's own ray-traced light and shadows, as on the console.
+            env["VICTORY_BVH_BUILDER"] = "1";
+            env.Remove("VICTORY_AMBIENT");
+        }
+        string limit = LimitIds[fpsLimit.Index];
+        if (limit == "20") env["VICTORY_FRAME_INTERVAL_MS"] = "50";
+        else if (limit == "18") env["VICTORY_FRAME_INTERVAL_MS"] = "55.556";
         if (!env.ContainsKey("VICTORY_LOG")) env["VICTORY_LOG"] = "info";
 
         try
@@ -1001,7 +1114,7 @@ class MainForm : DarkForm
         }
 
         // Options card.
-        using (var path = Theme.Round(new RectangleF(512, 168, 340, 264), 14))
+        using (var path = Theme.Round(new RectangleF(512, 168, 340, 284), 14))
         {
             using (var br = new SolidBrush(Theme.Card)) g.FillPath(br, path);
             using (var pen = new Pen(Theme.Line)) g.DrawPath(pen, path);

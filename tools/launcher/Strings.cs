@@ -8,7 +8,7 @@ enum K
     ChooseLang, Continue, Play, Stop, Starting, Running, Ready, GameFolder, Browse, NotFound,
     Borderless, Fps, Discord, DiscordId, SeriesX, OpenLog, Language, CheckUpdates, UpdateQuestion,
     Latest, UpdateFailed, Downloading, FirstRun, Closed, Error, PickFolder, OwnCopy, NoVictory,
-    Options, CloseFirst, Update, Later, StartFailed, NoAvx2, Count
+    Options, CloseFirst, Update, Later, StartFailed, NoAvx2, Graphics, PresetPerf, PresetBalanced, PresetXbox, PresetRt, FpsLimit, LimitGame, NotePerf, NoteBalanced, NoteXbox, NoteRt, Count
 }
 
 static class Strings
@@ -68,7 +68,8 @@ static class Strings
             "The game closed with an error. Open the log for details.", "Select the folder that contains game_scarlett_master.exe",
             "No game files included. You need your own copy.", "victory.exe was not found next to the launcher.", "OPTIONS",
             "Close the game before updating.", "Update", "Later",
-            "The game could not start:\n\n{0}", "This processor does not have AVX2, which Xbox Series games need, so it cannot run the game (for example Intel Xeon E5 v1/v2, Core 2nd/3rd gen, AMD FX).");
+            "The game could not start:\n\n{0}", "This processor does not have AVX2, which Xbox Series games need, so it cannot run the game (for example Intel Xeon E5 v1/v2, Core 2nd/3rd gen, AMD FX).",
+            "Graphics", "Performance", "Balanced", "Xbox look", "Ray tracing", "FPS limit", "30 (game)", "Series S profile, flat light. Fastest (~25 fps).", "Series S with the Xbox-style light (~23 fps).", "Series X, closest to the console (~20 fps, more RAM).", "Ray tracing as on Series X. Very slow (~10 fps).");
         Add("es", "Español",
             "Elige tu idioma", "Continuar", "JUGAR", "DETENER", "Iniciando...", "En ejecución", "Listo", "Carpeta del juego", "Examinar...",
             "game_scarlett_master.exe no está en esta carpeta", "Pantalla completa sin bordes", "Contador de FPS (F3 lo oculta)", "Mostrar en Discord",
@@ -78,7 +79,8 @@ static class Strings
             "El juego se cerró con un error. Abre el registro para ver detalles.", "Selecciona la carpeta que contiene game_scarlett_master.exe",
             "No incluye archivos del juego. Necesitas tu propia copia.", "No se encontró victory.exe junto al lanzador.", "OPCIONES",
             "Cierra el juego antes de actualizar.", "Actualizar", "Más tarde",
-            "El juego no pudo arrancar:\n\n{0}", "Este procesador no tiene AVX2, que los juegos de Xbox Series necesitan, así que no puede ejecutar el juego (por ejemplo Intel Xeon E5 v1/v2, Core de 2.ª/3.ª generación, AMD FX).");
+            "El juego no pudo arrancar:\n\n{0}", "Este procesador no tiene AVX2, que los juegos de Xbox Series necesitan, así que no puede ejecutar el juego (por ejemplo Intel Xeon E5 v1/v2, Core de 2.ª/3.ª generación, AMD FX).",
+            "Gráficos", "Rendimiento", "Equilibrado", "Aspecto Xbox", "Ray tracing", "Límite de FPS", "30 (juego)", "Perfil Series S, luz plana. El más rápido (~25 fps).", "Series S con la luz estilo Xbox (~23 fps).", "Series X, lo más parecido a la consola (~20 fps, más RAM).", "Ray tracing como en Series X. Muy lento (~10 fps).");
         Add("fr", "Français",
             "Choisissez votre langue", "Continuer", "JOUER", "ARRÊTER", "Démarrage...", "En cours", "Prêt", "Dossier du jeu", "Parcourir...",
             "game_scarlett_master.exe n'est pas dans ce dossier", "Plein écran sans bordure", "Compteur FPS (F3 le masque)", "Afficher sur Discord",
@@ -88,7 +90,8 @@ static class Strings
             "Le jeu s'est fermé avec une erreur. Ouvrez le journal pour plus de détails.", "Sélectionnez le dossier qui contient game_scarlett_master.exe",
             "Aucun fichier du jeu inclus. Il vous faut votre propre copie.", "victory.exe est introuvable à côté du lanceur.", "OPTIONS",
             "Fermez le jeu avant la mise à jour.", "Mettre à jour", "Plus tard",
-            "Le jeu n'a pas pu démarrer :\n\n{0}", "Ce processeur ne prend pas en charge l'AVX2, nécessaire aux jeux Xbox Series : il ne peut pas lancer le jeu (par exemple Intel Xeon E5 v1/v2, Core 2e/3e génération, AMD FX).");
+            "Le jeu n'a pas pu démarrer :\n\n{0}", "Ce processeur ne prend pas en charge l'AVX2, nécessaire aux jeux Xbox Series : il ne peut pas lancer le jeu (par exemple Intel Xeon E5 v1/v2, Core 2e/3e génération, AMD FX).",
+            "Graphismes", "Performances", "Équilibré", "Look Xbox", "Ray tracing", "Limite FPS", "30 (jeu)", "Profil Series S, lumière plate. Le plus rapide (~25 fps).", "Series S avec l'éclairage façon Xbox (~23 fps).", "Series X, le plus proche de la console (~20 fps, plus de RAM).", "Ray tracing comme sur Series X. Très lent (~10 fps).");
         Add("de", "Deutsch",
             "Sprache wählen", "Weiter", "SPIELEN", "STOPP", "Wird gestartet...", "Läuft", "Bereit", "Spielordner", "Durchsuchen...",
             "game_scarlett_master.exe ist nicht in diesem Ordner", "Randloses Vollbild", "FPS-Anzeige (F3 blendet aus)", "In Discord anzeigen",
@@ -98,7 +101,8 @@ static class Strings
             "Das Spiel wurde mit einem Fehler beendet. Details im Protokoll.", "Wähle den Ordner mit game_scarlett_master.exe",
             "Keine Spieldateien enthalten. Du brauchst deine eigene Kopie.", "victory.exe wurde neben dem Launcher nicht gefunden.", "OPTIONEN",
             "Schließe das Spiel vor dem Update.", "Aktualisieren", "Später",
-            "Das Spiel konnte nicht starten:\n\n{0}", "Dieser Prozessor hat kein AVX2, das Xbox-Series-Spiele brauchen, und kann das Spiel daher nicht ausführen (zum Beispiel Intel Xeon E5 v1/v2, Core 2./3. Generation, AMD FX).");
+            "Das Spiel konnte nicht starten:\n\n{0}", "Dieser Prozessor hat kein AVX2, das Xbox-Series-Spiele brauchen, und kann das Spiel daher nicht ausführen (zum Beispiel Intel Xeon E5 v1/v2, Core 2./3. Generation, AMD FX).",
+            "Grafik", "Leistung", "Ausgewogen", "Xbox-Look", "Raytracing", "FPS-Limit", "30 (Spiel)", "Series-S-Profil, flaches Licht. Am schnellsten (~25 fps).", "Series S mit Licht im Xbox-Stil (~23 fps).", "Series X, am nächsten an der Konsole (~20 fps, mehr RAM).", "Raytracing wie auf Series X. Sehr langsam (~10 fps).");
         Add("it", "Italiano",
             "Scegli la lingua", "Continua", "GIOCA", "FERMA", "Avvio...", "In esecuzione", "Pronto", "Cartella del gioco", "Sfoglia...",
             "game_scarlett_master.exe non è in questa cartella", "Schermo intero senza bordi", "Contatore FPS (F3 lo nasconde)", "Mostra su Discord",
@@ -108,7 +112,8 @@ static class Strings
             "Il gioco si è chiuso con un errore. Apri il registro per i dettagli.", "Seleziona la cartella che contiene game_scarlett_master.exe",
             "Nessun file del gioco incluso. Serve la tua copia.", "victory.exe non trovato accanto al launcher.", "OPZIONI",
             "Chiudi il gioco prima di aggiornare.", "Aggiorna", "Più tardi",
-            "Il gioco non è riuscito ad avviarsi:\n\n{0}", "Questo processore non ha AVX2, necessario ai giochi Xbox Series, quindi non può eseguire il gioco (ad esempio Intel Xeon E5 v1/v2, Core di 2ª/3ª generazione, AMD FX).");
+            "Il gioco non è riuscito ad avviarsi:\n\n{0}", "Questo processore non ha AVX2, necessario ai giochi Xbox Series, quindi non può eseguire il gioco (ad esempio Intel Xeon E5 v1/v2, Core di 2ª/3ª generazione, AMD FX).",
+            "Grafica", "Prestazioni", "Bilanciato", "Aspetto Xbox", "Ray tracing", "Limite FPS", "30 (gioco)", "Profilo Series S, luce piatta. Il più veloce (~25 fps).", "Series S con la luce in stile Xbox (~23 fps).", "Series X, il più simile alla console (~20 fps, più RAM).", "Ray tracing come su Series X. Molto lento (~10 fps).");
         Add("pt", "Português",
             "Escolha o seu idioma", "Continuar", "JOGAR", "PARAR", "A iniciar...", "Em execução", "Pronto", "Pasta do jogo", "Procurar...",
             "game_scarlett_master.exe não está nesta pasta", "Ecrã inteiro sem margens", "Contador de FPS (F3 oculta)", "Mostrar no Discord",
@@ -118,7 +123,8 @@ static class Strings
             "O jogo fechou com um erro. Abra o registo para ver detalhes.", "Selecione a pasta que contém game_scarlett_master.exe",
             "Não inclui ficheiros do jogo. Precisa da sua própria cópia.", "victory.exe não foi encontrado junto ao launcher.", "OPÇÕES",
             "Feche o jogo antes de atualizar.", "Atualizar", "Mais tarde",
-            "O jogo não conseguiu arrancar:\n\n{0}", "Este processador não tem AVX2, de que os jogos Xbox Series precisam, por isso não consegue executar o jogo (por exemplo Intel Xeon E5 v1/v2, Core de 2.ª/3.ª geração, AMD FX).");
+            "O jogo não conseguiu arrancar:\n\n{0}", "Este processador não tem AVX2, de que os jogos Xbox Series precisam, por isso não consegue executar o jogo (por exemplo Intel Xeon E5 v1/v2, Core de 2.ª/3.ª geração, AMD FX).",
+            "Gráficos", "Desempenho", "Equilibrado", "Aspeto Xbox", "Ray tracing", "Limite de FPS", "30 (jogo)", "Perfil Series S, luz plana. O mais rápido (~25 fps).", "Series S com a luz ao estilo Xbox (~23 fps).", "Series X, o mais parecido com a consola (~20 fps, mais RAM).", "Ray tracing como na Series X. Muito lento (~10 fps).");
         Add("pt-BR", "Português (Brasil)",
             "Escolha seu idioma", "Continuar", "JOGAR", "PARAR", "Iniciando...", "Em execução", "Pronto", "Pasta do jogo", "Procurar...",
             "game_scarlett_master.exe não está nesta pasta", "Tela cheia sem bordas", "Contador de FPS (F3 oculta)", "Mostrar no Discord",
@@ -128,7 +134,8 @@ static class Strings
             "O jogo fechou com um erro. Abra o log para ver detalhes.", "Selecione a pasta que contém game_scarlett_master.exe",
             "Nenhum arquivo do jogo incluído. Você precisa da sua própria cópia.", "victory.exe não foi encontrado ao lado do launcher.", "OPÇÕES",
             "Feche o jogo antes de atualizar.", "Atualizar", "Mais tarde",
-            "O jogo não conseguiu iniciar:\n\n{0}", "Este processador não tem AVX2, que os jogos de Xbox Series precisam, então não consegue rodar o jogo (por exemplo Intel Xeon E5 v1/v2, Core de 2ª/3ª geração, AMD FX).");
+            "O jogo não conseguiu iniciar:\n\n{0}", "Este processador não tem AVX2, que os jogos de Xbox Series precisam, então não consegue rodar o jogo (por exemplo Intel Xeon E5 v1/v2, Core de 2ª/3ª geração, AMD FX).",
+            "Gráficos", "Desempenho", "Equilibrado", "Visual Xbox", "Ray tracing", "Limite de FPS", "30 (jogo)", "Perfil Series S, luz chapada. O mais rápido (~25 fps).", "Series S com a luz no estilo Xbox (~23 fps).", "Series X, o mais parecido com o console (~20 fps, mais RAM).", "Ray tracing como no Series X. Muito lento (~10 fps).");
         Add("ru", "Русский",
             "Выберите язык", "Продолжить", "ИГРАТЬ", "СТОП", "Запуск...", "Запущено", "Готово", "Папка игры", "Обзор...",
             "В этой папке нет game_scarlett_master.exe", "Полноэкранный режим без рамки", "Счётчик FPS (F3 скрывает)", "Показывать в Discord",
@@ -138,7 +145,8 @@ static class Strings
             "Игра закрылась с ошибкой. Подробности в журнале.", "Выберите папку с game_scarlett_master.exe",
             "Файлы игры не включены. Нужна ваша собственная копия.", "victory.exe не найден рядом с лаунчером.", "НАСТРОЙКИ",
             "Закройте игру перед обновлением.", "Обновить", "Позже",
-            "Не удалось запустить игру:\n\n{0}", "Этот процессор не поддерживает AVX2, необходимый играм Xbox Series, поэтому игра на нём не запустится (например, Intel Xeon E5 v1/v2, Core 2-го/3-го поколения, AMD FX).");
+            "Не удалось запустить игру:\n\n{0}", "Этот процессор не поддерживает AVX2, необходимый играм Xbox Series, поэтому игра на нём не запустится (например, Intel Xeon E5 v1/v2, Core 2-го/3-го поколения, AMD FX).",
+            "Графика", "Производительность", "Баланс", "Как на Xbox", "Трассировка лучей", "Лимит FPS", "30 (игра)", "Профиль Series S, плоский свет. Самый быстрый (~25 fps).", "Series S со светом как на Xbox (~23 fps).", "Series X, ближе всего к консоли (~20 fps, больше ОЗУ).", "Трассировка лучей как на Series X. Очень медленно (~10 fps).");
         Add("uk", "Українська",
             "Оберіть мову", "Продовжити", "ГРАТИ", "СТОП", "Запуск...", "Запущено", "Готово", "Тека гри", "Огляд...",
             "У цій теці немає game_scarlett_master.exe", "Повноекранний режим без рамки", "Лічильник FPS (F3 приховує)", "Показувати в Discord",
@@ -148,7 +156,8 @@ static class Strings
             "Гра закрилася з помилкою. Подробиці в журналі.", "Оберіть теку з game_scarlett_master.exe",
             "Файли гри не включено. Потрібна ваша власна копія.", "victory.exe не знайдено поруч із лаунчером.", "НАЛАШТУВАННЯ",
             "Закрийте гру перед оновленням.", "Оновити", "Пізніше",
-            "Не вдалося запустити гру:\n\n{0}", "Цей процесор не підтримує AVX2, потрібний іграм Xbox Series, тому гра на ньому не запуститься (наприклад, Intel Xeon E5 v1/v2, Core 2-го/3-го покоління, AMD FX).");
+            "Не вдалося запустити гру:\n\n{0}", "Цей процесор не підтримує AVX2, потрібний іграм Xbox Series, тому гра на ньому не запуститься (наприклад, Intel Xeon E5 v1/v2, Core 2-го/3-го покоління, AMD FX).",
+            "Графіка", "Продуктивність", "Баланс", "Як на Xbox", "Трасування променів", "Ліміт FPS", "30 (гра)", "Профіль Series S, пласке світло. Найшвидший (~25 fps).", "Series S зі світлом як на Xbox (~23 fps).", "Series X, найближче до консолі (~20 fps, більше ОЗП).", "Трасування променів як на Series X. Дуже повільно (~10 fps).");
         Add("pl", "Polski",
             "Wybierz język", "Dalej", "GRAJ", "STOP", "Uruchamianie...", "Uruchomiona", "Gotowe", "Folder gry", "Przeglądaj...",
             "W tym folderze nie ma game_scarlett_master.exe", "Pełny ekran bez ramek", "Licznik FPS (F3 ukrywa)", "Pokaż w Discordzie",
@@ -158,7 +167,8 @@ static class Strings
             "Gra zamknęła się z błędem. Szczegóły w dzienniku.", "Wybierz folder zawierający game_scarlett_master.exe",
             "Brak plików gry. Potrzebujesz własnej kopii.", "Nie znaleziono victory.exe obok launchera.", "OPCJE",
             "Zamknij grę przed aktualizacją.", "Aktualizuj", "Później",
-            "Nie udało się uruchomić gry:\n\n{0}", "Ten procesor nie obsługuje AVX2, którego wymagają gry Xbox Series, więc nie uruchomi gry (na przykład Intel Xeon E5 v1/v2, Core 2./3. generacji, AMD FX).");
+            "Nie udało się uruchomić gry:\n\n{0}", "Ten procesor nie obsługuje AVX2, którego wymagają gry Xbox Series, więc nie uruchomi gry (na przykład Intel Xeon E5 v1/v2, Core 2./3. generacji, AMD FX).",
+            "Grafika", "Wydajność", "Zrównoważony", "Wygląd Xbox", "Ray tracing", "Limit FPS", "30 (gra)", "Profil Series S, płaskie światło. Najszybszy (~25 fps).", "Series S ze światłem w stylu Xbox (~23 fps).", "Series X, najbliżej konsoli (~20 fps, więcej RAM).", "Ray tracing jak na Series X. Bardzo wolno (~10 fps).");
         Add("nl", "Nederlands",
             "Kies je taal", "Doorgaan", "SPELEN", "STOPPEN", "Starten...", "Actief", "Klaar", "Spelmap", "Bladeren...",
             "game_scarlett_master.exe staat niet in deze map", "Randloos volledig scherm", "FPS-teller (F3 verbergt)", "Tonen in Discord",
@@ -168,7 +178,8 @@ static class Strings
             "Het spel is gesloten met een fout. Open het logboek voor details.", "Selecteer de map met game_scarlett_master.exe",
             "Geen spelbestanden inbegrepen. Je hebt je eigen kopie nodig.", "victory.exe niet gevonden naast de launcher.", "OPTIES",
             "Sluit het spel voordat je bijwerkt.", "Bijwerken", "Later",
-            "Het spel kon niet starten:\n\n{0}", "Deze processor heeft geen AVX2, dat Xbox Series-games nodig hebben, en kan het spel dus niet draaien (bijvoorbeeld Intel Xeon E5 v1/v2, Core 2e/3e generatie, AMD FX).");
+            "Het spel kon niet starten:\n\n{0}", "Deze processor heeft geen AVX2, dat Xbox Series-games nodig hebben, en kan het spel dus niet draaien (bijvoorbeeld Intel Xeon E5 v1/v2, Core 2e/3e generatie, AMD FX).",
+            "Graphics", "Prestaties", "Gebalanceerd", "Xbox-look", "Raytracing", "FPS-limiet", "30 (spel)", "Series S-profiel, vlak licht. Het snelst (~25 fps).", "Series S met licht in Xbox-stijl (~23 fps).", "Series X, het dichtst bij de console (~20 fps, meer RAM).", "Raytracing zoals op Series X. Erg traag (~10 fps).");
         Add("tr", "Türkçe",
             "Dilinizi seçin", "Devam", "OYNA", "DURDUR", "Başlatılıyor...", "Çalışıyor", "Hazır", "Oyun klasörü", "Gözat...",
             "game_scarlett_master.exe bu klasörde değil", "Kenarlıksız tam ekran", "FPS sayacı (F3 gizler)", "Discord'da göster",
@@ -178,7 +189,8 @@ static class Strings
             "Oyun bir hatayla kapandı. Ayrıntılar için günlüğü açın.", "game_scarlett_master.exe dosyasını içeren klasörü seçin",
             "Oyun dosyaları dahil değildir. Kendi kopyanız gerekir.", "victory.exe başlatıcının yanında bulunamadı.", "SEÇENEKLER",
             "Güncellemeden önce oyunu kapatın.", "Güncelle", "Sonra",
-            "Oyun başlatılamadı:\n\n{0}", "Bu işlemcide Xbox Series oyunlarının ihtiyaç duyduğu AVX2 yok, bu yüzden oyunu çalıştıramaz (örneğin Intel Xeon E5 v1/v2, 2./3. nesil Core, AMD FX).");
+            "Oyun başlatılamadı:\n\n{0}", "Bu işlemcide Xbox Series oyunlarının ihtiyaç duyduğu AVX2 yok, bu yüzden oyunu çalıştıramaz (örneğin Intel Xeon E5 v1/v2, 2./3. nesil Core, AMD FX).",
+            "Grafik", "Performans", "Dengeli", "Xbox görünümü", "Işın izleme", "FPS sınırı", "30 (oyun)", "Series S profili, düz ışık. En hızlısı (~25 fps).", "Xbox tarzı ışıkla Series S (~23 fps).", "Series X, konsola en yakın (~20 fps, daha fazla RAM).", "Series X'teki gibi ışın izleme. Çok yavaş (~10 fps).");
         Add("ar", "العربية",
             "اختر لغتك", "متابعة", "العب", "إيقاف", "جارٍ البدء...", "قيد التشغيل", "جاهز", "مجلد اللعبة", "استعراض...",
             "الملف game_scarlett_master.exe غير موجود في هذا المجلد", "ملء الشاشة بلا حواف", "عداد الإطارات (F3 لإخفائه)", "الإظهار في Discord",
@@ -188,7 +200,8 @@ static class Strings
             "أُغلقت اللعبة بسبب خطأ. افتح السجل للتفاصيل.", "اختر المجلد الذي يحتوي على game_scarlett_master.exe",
             "لا يتضمن ملفات اللعبة. تحتاج إلى نسختك الخاصة.", "لم يُعثر على victory.exe بجانب المشغّل.", "الخيارات",
             "أغلق اللعبة قبل التحديث.", "تحديث", "لاحقًا",
-            "تعذّر تشغيل اللعبة:\n\n{0}", "هذا المعالج لا يدعم AVX2 الذي تحتاجه ألعاب Xbox Series، لذا لا يمكنه تشغيل اللعبة (مثل Intel Xeon E5 v1/v2 وCore من الجيل الثاني/الثالث وAMD FX).");
+            "تعذّر تشغيل اللعبة:\n\n{0}", "هذا المعالج لا يدعم AVX2 الذي تحتاجه ألعاب Xbox Series، لذا لا يمكنه تشغيل اللعبة (مثل Intel Xeon E5 v1/v2 وCore من الجيل الثاني/الثالث وAMD FX).",
+            "الرسوميات", "الأداء", "متوازن", "مظهر Xbox", "تتبع الأشعة", "حد الإطارات", "30 (اللعبة)", "ملف Series S، إضاءة مسطحة. الأسرع (~25 إطارًا).", "Series S مع إضاءة بأسلوب Xbox (~23 إطارًا).", "Series X، الأقرب إلى الجهاز (~20 إطارًا، ذاكرة أكثر).", "تتبع الأشعة كما في Series X. بطيء جدًا (~10 إطارات).");
         Add("zh-CN", "简体中文",
             "选择语言", "继续", "开始游戏", "停止", "正在启动...", "运行中", "就绪", "游戏文件夹", "浏览...",
             "此文件夹中没有 game_scarlett_master.exe", "无边框全屏", "FPS 计数器（F3 隐藏）", "在 Discord 中显示",
@@ -198,7 +211,8 @@ static class Strings
             "游戏因错误关闭。请打开日志查看详情。", "选择包含 game_scarlett_master.exe 的文件夹",
             "不包含游戏文件。你需要自己的游戏副本。", "在启动器旁未找到 victory.exe。", "选项",
             "更新前请先关闭游戏。", "更新", "稍后",
-            "游戏无法启动：\n\n{0}", "此处理器不支持 Xbox Series 游戏所需的 AVX2，因此无法运行游戏（例如 Intel Xeon E5 v1/v2、第二/三代 Core、AMD FX）。");
+            "游戏无法启动：\n\n{0}", "此处理器不支持 Xbox Series 游戏所需的 AVX2，因此无法运行游戏（例如 Intel Xeon E5 v1/v2、第二/三代 Core、AMD FX）。",
+            "画面", "性能", "均衡", "Xbox 画质", "光线追踪", "帧率上限", "30（游戏）", "Series S 配置，平面光照。最快（约 25 fps）。", "Series S 加 Xbox 风格光照（约 23 fps）。", "Series X，最接近主机（约 20 fps，更占内存）。", "与 Series X 相同的光线追踪。非常慢（约 10 fps）。");
         Add("zh-TW", "繁體中文",
             "選擇語言", "繼續", "開始遊戲", "停止", "正在啟動...", "執行中", "就緒", "遊戲資料夾", "瀏覽...",
             "此資料夾中沒有 game_scarlett_master.exe", "無邊框全螢幕", "FPS 計數器（F3 隱藏）", "在 Discord 中顯示",
@@ -208,7 +222,8 @@ static class Strings
             "遊戲因錯誤關閉。請開啟記錄查看詳情。", "選擇包含 game_scarlett_master.exe 的資料夾",
             "不包含遊戲檔案。你需要自己的遊戲副本。", "在啟動器旁找不到 victory.exe。", "選項",
             "更新前請先關閉遊戲。", "更新", "稍後",
-            "遊戲無法啟動：\n\n{0}", "此處理器不支援 Xbox Series 遊戲所需的 AVX2，因此無法執行遊戲（例如 Intel Xeon E5 v1/v2、第二/三代 Core、AMD FX）。");
+            "遊戲無法啟動：\n\n{0}", "此處理器不支援 Xbox Series 遊戲所需的 AVX2，因此無法執行遊戲（例如 Intel Xeon E5 v1/v2、第二/三代 Core、AMD FX）。",
+            "畫面", "效能", "均衡", "Xbox 畫質", "光線追蹤", "幀率上限", "30（遊戲）", "Series S 設定，平面光照。最快（約 25 fps）。", "Series S 加 Xbox 風格光照（約 23 fps）。", "Series X，最接近主機（約 20 fps，更佔記憶體）。", "與 Series X 相同的光線追蹤。非常慢（約 10 fps）。");
         Add("ja", "日本語",
             "言語を選択", "続行", "プレイ", "停止", "起動中...", "実行中", "準備完了", "ゲームフォルダー", "参照...",
             "このフォルダーに game_scarlett_master.exe がありません", "ボーダーレス全画面", "FPS カウンター（F3 で非表示）", "Discord に表示",
@@ -218,7 +233,8 @@ static class Strings
             "ゲームがエラーで終了しました。詳細はログを確認してください。", "game_scarlett_master.exe があるフォルダーを選択してください",
             "ゲームファイルは含まれていません。ご自身のコピーが必要です。", "ランチャーの横に victory.exe が見つかりません。", "オプション",
             "更新する前にゲームを終了してください。", "更新", "後で",
-            "ゲームを起動できませんでした：\n\n{0}", "このプロセッサーは Xbox Series のゲームに必要な AVX2 に対応していないため、ゲームを実行できません（例：Intel Xeon E5 v1/v2、第2/第3世代 Core、AMD FX）。");
+            "ゲームを起動できませんでした：\n\n{0}", "このプロセッサーは Xbox Series のゲームに必要な AVX2 に対応していないため、ゲームを実行できません（例：Intel Xeon E5 v1/v2、第2/第3世代 Core、AMD FX）。",
+            "グラフィック", "パフォーマンス", "バランス", "Xbox 風", "レイトレーシング", "FPS 上限", "30（ゲーム）", "Series S プロファイル、平坦な光。最速（約 25 fps）。", "Series S に Xbox 風の光（約 23 fps）。", "Series X、本体に最も近い（約 20 fps、RAM 多め）。", "Series X と同じレイトレーシング。とても重い（約 10 fps）。");
         Add("ko", "한국어",
             "언어 선택", "계속", "플레이", "중지", "시작 중...", "실행 중", "준비됨", "게임 폴더", "찾아보기...",
             "이 폴더에 game_scarlett_master.exe가 없습니다", "테두리 없는 전체 화면", "FPS 카운터 (F3으로 숨김)", "Discord에 표시",
@@ -228,7 +244,8 @@ static class Strings
             "게임이 오류로 종료되었습니다. 자세한 내용은 로그를 확인하세요.", "game_scarlett_master.exe가 있는 폴더를 선택하세요",
             "게임 파일은 포함되어 있지 않습니다. 본인 소유의 사본이 필요합니다.", "런처 옆에서 victory.exe를 찾을 수 없습니다.", "옵션",
             "업데이트하기 전에 게임을 종료하세요.", "업데이트", "나중에",
-            "게임을 시작할 수 없습니다:\n\n{0}", "이 프로세서는 Xbox Series 게임에 필요한 AVX2를 지원하지 않아 게임을 실행할 수 없습니다(예: Intel Xeon E5 v1/v2, 2/3세대 Core, AMD FX).");
+            "게임을 시작할 수 없습니다:\n\n{0}", "이 프로세서는 Xbox Series 게임에 필요한 AVX2를 지원하지 않아 게임을 실행할 수 없습니다(예: Intel Xeon E5 v1/v2, 2/3세대 Core, AMD FX).",
+            "그래픽", "성능", "균형", "Xbox 느낌", "레이 트레이싱", "FPS 제한", "30 (게임)", "Series S 프로필, 평면 조명. 가장 빠름 (~25 fps).", "Xbox 스타일 조명의 Series S (~23 fps).", "Series X, 콘솔과 가장 비슷함 (~20 fps, RAM 더 사용).", "Series X와 같은 레이 트레이싱. 매우 느림 (~10 fps).");
         Add("hi", "हिन्दी",
             "अपनी भाषा चुनें", "जारी रखें", "खेलें", "रोकें", "शुरू हो रहा है...", "चल रहा है", "तैयार", "गेम फ़ोल्डर", "ब्राउज़ करें...",
             "इस फ़ोल्डर में game_scarlett_master.exe नहीं है", "बॉर्डरलेस फ़ुलस्क्रीन", "FPS काउंटर (F3 से छिपाएँ)", "Discord में दिखाएँ",
@@ -238,7 +255,8 @@ static class Strings
             "गेम एक त्रुटि के साथ बंद हुआ। विवरण के लिए लॉग खोलें।", "game_scarlett_master.exe वाला फ़ोल्डर चुनें",
             "गेम फ़ाइलें शामिल नहीं हैं। आपको अपनी कॉपी चाहिए।", "लॉन्चर के पास victory.exe नहीं मिला।", "विकल्प",
             "अपडेट करने से पहले गेम बंद करें।", "अपडेट करें", "बाद में",
-            "गेम शुरू नहीं हो सका:\n\n{0}", "इस प्रोसेसर में AVX2 नहीं है, जिसकी Xbox Series गेम्स को ज़रूरत होती है, इसलिए यह गेम नहीं चला सकता (जैसे Intel Xeon E5 v1/v2, दूसरी/तीसरी पीढ़ी के Core, AMD FX)।");
+            "गेम शुरू नहीं हो सका:\n\n{0}", "इस प्रोसेसर में AVX2 नहीं है, जिसकी Xbox Series गेम्स को ज़रूरत होती है, इसलिए यह गेम नहीं चला सकता (जैसे Intel Xeon E5 v1/v2, दूसरी/तीसरी पीढ़ी के Core, AMD FX)।",
+            "ग्राफ़िक्स", "परफ़ॉर्मेंस", "संतुलित", "Xbox जैसा", "रे ट्रेसिंग", "FPS सीमा", "30 (गेम)", "Series S प्रोफ़ाइल, सपाट रोशनी। सबसे तेज़ (~25 fps)।", "Xbox जैसी रोशनी के साथ Series S (~23 fps)।", "Series X, कंसोल के सबसे करीब (~20 fps, ज़्यादा RAM)।", "Series X जैसा रे ट्रेसिंग। बहुत धीमा (~10 fps)।");
         Add("id", "Bahasa Indonesia",
             "Pilih bahasa", "Lanjut", "MAINKAN", "HENTIKAN", "Memulai...", "Berjalan", "Siap", "Folder game", "Telusuri...",
             "game_scarlett_master.exe tidak ada di folder ini", "Layar penuh tanpa bingkai", "Penghitung FPS (F3 menyembunyikan)", "Tampilkan di Discord",
@@ -248,7 +266,8 @@ static class Strings
             "Game tertutup karena galat. Buka log untuk detail.", "Pilih folder yang berisi game_scarlett_master.exe",
             "Tidak termasuk file game. Anda perlu salinan sendiri.", "victory.exe tidak ditemukan di samping launcher.", "OPSI",
             "Tutup game sebelum memperbarui.", "Perbarui", "Nanti",
-            "Game tidak dapat dimulai:\n\n{0}", "Prosesor ini tidak memiliki AVX2 yang dibutuhkan game Xbox Series, jadi tidak bisa menjalankan game (misalnya Intel Xeon E5 v1/v2, Core generasi ke-2/ke-3, AMD FX).");
+            "Game tidak dapat dimulai:\n\n{0}", "Prosesor ini tidak memiliki AVX2 yang dibutuhkan game Xbox Series, jadi tidak bisa menjalankan game (misalnya Intel Xeon E5 v1/v2, Core generasi ke-2/ke-3, AMD FX).",
+            "Grafis", "Performa", "Seimbang", "Tampilan Xbox", "Ray tracing", "Batas FPS", "30 (game)", "Profil Series S, cahaya datar. Paling cepat (~25 fps).", "Series S dengan cahaya gaya Xbox (~23 fps).", "Series X, paling mirip konsol (~20 fps, RAM lebih banyak).", "Ray tracing seperti di Series X. Sangat lambat (~10 fps).");
         Add("vi", "Tiếng Việt",
             "Chọn ngôn ngữ", "Tiếp tục", "CHƠI", "DỪNG", "Đang khởi động...", "Đang chạy", "Sẵn sàng", "Thư mục game", "Duyệt...",
             "Không có game_scarlett_master.exe trong thư mục này", "Toàn màn hình không viền", "Bộ đếm FPS (F3 để ẩn)", "Hiển thị trên Discord",
@@ -258,7 +277,8 @@ static class Strings
             "Game đã đóng do lỗi. Mở nhật ký để xem chi tiết.", "Chọn thư mục chứa game_scarlett_master.exe",
             "Không kèm tệp game. Bạn cần bản sao của riêng mình.", "Không tìm thấy victory.exe cạnh trình khởi chạy.", "TÙY CHỌN",
             "Hãy đóng game trước khi cập nhật.", "Cập nhật", "Để sau",
-            "Không thể khởi động game:\n\n{0}", "Bộ xử lý này không có AVX2 mà game Xbox Series cần, nên không thể chạy game (ví dụ Intel Xeon E5 v1/v2, Core thế hệ 2/3, AMD FX).");
+            "Không thể khởi động game:\n\n{0}", "Bộ xử lý này không có AVX2 mà game Xbox Series cần, nên không thể chạy game (ví dụ Intel Xeon E5 v1/v2, Core thế hệ 2/3, AMD FX).",
+            "Đồ họa", "Hiệu năng", "Cân bằng", "Giống Xbox", "Dò tia", "Giới hạn FPS", "30 (game)", "Hồ sơ Series S, ánh sáng phẳng. Nhanh nhất (~25 fps).", "Series S với ánh sáng kiểu Xbox (~23 fps).", "Series X, giống máy console nhất (~20 fps, tốn RAM hơn).", "Dò tia như trên Series X. Rất chậm (~10 fps).");
         Add("th", "ไทย",
             "เลือกภาษา", "ดำเนินการต่อ", "เล่น", "หยุด", "กำลังเริ่ม...", "กำลังทำงาน", "พร้อม", "โฟลเดอร์เกม", "เรียกดู...",
             "ไม่มี game_scarlett_master.exe ในโฟลเดอร์นี้", "เต็มจอแบบไร้ขอบ", "ตัวนับ FPS (F3 เพื่อซ่อน)", "แสดงใน Discord",
@@ -268,7 +288,8 @@ static class Strings
             "เกมปิดเพราะเกิดข้อผิดพลาด เปิดบันทึกเพื่อดูรายละเอียด", "เลือกโฟลเดอร์ที่มี game_scarlett_master.exe",
             "ไม่มีไฟล์เกมรวมอยู่ คุณต้องมีสำเนาของคุณเอง", "ไม่พบ victory.exe ข้างตัวเปิดเกม", "ตัวเลือก",
             "ปิดเกมก่อนอัปเดต", "อัปเดต", "ภายหลัง",
-            "ไม่สามารถเริ่มเกมได้:\n\n{0}", "โปรเซสเซอร์นี้ไม่รองรับ AVX2 ที่เกม Xbox Series ต้องใช้ จึงไม่สามารถเล่นเกมได้ (เช่น Intel Xeon E5 v1/v2, Core รุ่นที่ 2/3, AMD FX)");
+            "ไม่สามารถเริ่มเกมได้:\n\n{0}", "โปรเซสเซอร์นี้ไม่รองรับ AVX2 ที่เกม Xbox Series ต้องใช้ จึงไม่สามารถเล่นเกมได้ (เช่น Intel Xeon E5 v1/v2, Core รุ่นที่ 2/3, AMD FX)",
+            "กราฟิก", "ประสิทธิภาพ", "สมดุล", "แบบ Xbox", "เรย์เทรซิง", "จำกัด FPS", "30 (เกม)", "โปรไฟล์ Series S แสงเรียบ เร็วที่สุด (~25 fps)", "Series S พร้อมแสงสไตล์ Xbox (~23 fps)", "Series X ใกล้เคียงคอนโซลที่สุด (~20 fps ใช้ RAM มากขึ้น)", "เรย์เทรซิงแบบ Series X ช้ามาก (~10 fps)");
         Add("sv", "Svenska",
             "Välj språk", "Fortsätt", "SPELA", "STOPPA", "Startar...", "Körs", "Redo", "Spelmapp", "Bläddra...",
             "game_scarlett_master.exe finns inte i den här mappen", "Kantlös helskärm", "FPS-räknare (F3 döljer)", "Visa i Discord",
@@ -278,7 +299,8 @@ static class Strings
             "Spelet stängdes med ett fel. Öppna loggen för detaljer.", "Välj mappen som innehåller game_scarlett_master.exe",
             "Inga spelfiler ingår. Du behöver en egen kopia.", "victory.exe hittades inte bredvid startprogrammet.", "ALTERNATIV",
             "Stäng spelet innan du uppdaterar.", "Uppdatera", "Senare",
-            "Spelet kunde inte starta:\n\n{0}", "Den här processorn saknar AVX2, som Xbox Series-spel kräver, och kan därför inte köra spelet (till exempel Intel Xeon E5 v1/v2, Core generation 2/3, AMD FX).");
+            "Spelet kunde inte starta:\n\n{0}", "Den här processorn saknar AVX2, som Xbox Series-spel kräver, och kan därför inte köra spelet (till exempel Intel Xeon E5 v1/v2, Core generation 2/3, AMD FX).",
+            "Grafik", "Prestanda", "Balanserad", "Xbox-look", "Strålspårning", "FPS-gräns", "30 (spelet)", "Series S-profil, platt ljus. Snabbast (~25 fps).", "Series S med ljus i Xbox-stil (~23 fps).", "Series X, närmast konsolen (~20 fps, mer RAM).", "Strålspårning som på Series X. Mycket långsamt (~10 fps).");
         Add("cs", "Čeština",
             "Vyberte jazyk", "Pokračovat", "HRÁT", "ZASTAVIT", "Spouštění...", "Běží", "Připraveno", "Složka hry", "Procházet...",
             "V této složce není game_scarlett_master.exe", "Celá obrazovka bez okrajů", "Počítadlo FPS (F3 skryje)", "Zobrazit v Discordu",
@@ -288,7 +310,8 @@ static class Strings
             "Hra skončila s chybou. Podrobnosti najdete v protokolu.", "Vyberte složku obsahující game_scarlett_master.exe",
             "Neobsahuje soubory hry. Potřebujete vlastní kopii.", "Vedle spouštěče nebyl nalezen victory.exe.", "MOŽNOSTI",
             "Před aktualizací hru zavřete.", "Aktualizovat", "Později",
-            "Hru se nepodařilo spustit:\n\n{0}", "Tento procesor nemá AVX2, které hry pro Xbox Series potřebují, takže hru nespustí (například Intel Xeon E5 v1/v2, Core 2./3. generace, AMD FX).");
+            "Hru se nepodařilo spustit:\n\n{0}", "Tento procesor nemá AVX2, které hry pro Xbox Series potřebují, takže hru nespustí (například Intel Xeon E5 v1/v2, Core 2./3. generace, AMD FX).",
+            "Grafika", "Výkon", "Vyvážené", "Vzhled Xbox", "Ray tracing", "Limit FPS", "30 (hra)", "Profil Series S, ploché světlo. Nejrychlejší (~25 fps).", "Series S se světlem ve stylu Xbox (~23 fps).", "Series X, nejblíže konzoli (~20 fps, více RAM).", "Ray tracing jako na Series X. Velmi pomalé (~10 fps).");
         Add("ro", "Română",
             "Alege limba", "Continuă", "JOACĂ", "OPREȘTE", "Se pornește...", "Rulează", "Gata", "Folderul jocului", "Răsfoiește...",
             "game_scarlett_master.exe nu se află în acest folder", "Ecran complet fără margini", "Contor FPS (F3 îl ascunde)", "Afișează în Discord",
@@ -298,7 +321,8 @@ static class Strings
             "Jocul s-a închis cu o eroare. Deschide jurnalul pentru detalii.", "Selectează folderul care conține game_scarlett_master.exe",
             "Nu include fișierele jocului. Ai nevoie de propria copie.", "victory.exe nu a fost găsit lângă lansator.", "OPȚIUNI",
             "Închide jocul înainte de actualizare.", "Actualizează", "Mai târziu",
-            "Jocul nu a putut porni:\n\n{0}", "Acest procesor nu are AVX2, de care au nevoie jocurile Xbox Series, deci nu poate rula jocul (de exemplu Intel Xeon E5 v1/v2, Core generația 2/3, AMD FX).");
+            "Jocul nu a putut porni:\n\n{0}", "Acest procesor nu are AVX2, de care au nevoie jocurile Xbox Series, deci nu poate rula jocul (de exemplu Intel Xeon E5 v1/v2, Core generația 2/3, AMD FX).",
+            "Grafică", "Performanță", "Echilibrat", "Aspect Xbox", "Ray tracing", "Limită FPS", "30 (joc)", "Profil Series S, lumină plată. Cel mai rapid (~25 fps).", "Series S cu lumină în stil Xbox (~23 fps).", "Series X, cel mai aproape de consolă (~20 fps, mai multă RAM).", "Ray tracing ca pe Series X. Foarte lent (~10 fps).");
         Add("hu", "Magyar",
             "Válassz nyelvet", "Tovább", "JÁTÉK", "LEÁLLÍTÁS", "Indítás...", "Fut", "Kész", "Játékmappa", "Tallózás...",
             "Ebben a mappában nincs game_scarlett_master.exe", "Keret nélküli teljes képernyő", "FPS-számláló (F3 elrejti)", "Megjelenítés Discordon",
@@ -308,7 +332,8 @@ static class Strings
             "A játék hibával zárult be. A részleteket a naplóban találod.", "Válaszd ki a game_scarlett_master.exe-t tartalmazó mappát",
             "Játékfájlokat nem tartalmaz. Saját példány szükséges.", "A victory.exe nem található az indító mellett.", "BEÁLLÍTÁSOK",
             "Frissítés előtt zárd be a játékot.", "Frissítés", "Később",
-            "A játék nem tudott elindulni:\n\n{0}", "Ez a processzor nem támogatja az Xbox Series játékokhoz szükséges AVX2-t, ezért nem tudja futtatni a játékot (például Intel Xeon E5 v1/v2, 2./3. generációs Core, AMD FX).");
+            "A játék nem tudott elindulni:\n\n{0}", "Ez a processzor nem támogatja az Xbox Series játékokhoz szükséges AVX2-t, ezért nem tudja futtatni a játékot (például Intel Xeon E5 v1/v2, 2./3. generációs Core, AMD FX).",
+            "Grafika", "Teljesítmény", "Kiegyensúlyozott", "Xbox-kinézet", "Sugárkövetés", "FPS-korlát", "30 (játék)", "Series S profil, lapos fény. A leggyorsabb (~25 fps).", "Series S Xbox-stílusú fénnyel (~23 fps).", "Series X, a konzolhoz legközelebb (~20 fps, több RAM).", "Sugárkövetés, mint a Series X-en. Nagyon lassú (~10 fps).");
         Add("el", "Ελληνικά",
             "Επιλέξτε γλώσσα", "Συνέχεια", "ΠΑΙΞΕ", "ΔΙΑΚΟΠΗ", "Εκκίνηση...", "Εκτελείται", "Έτοιμο", "Φάκελος παιχνιδιού", "Αναζήτηση...",
             "Το game_scarlett_master.exe δεν υπάρχει σε αυτόν τον φάκελο", "Πλήρης οθόνη χωρίς πλαίσιο", "Μετρητής FPS (το F3 τον κρύβει)", "Εμφάνιση στο Discord",
@@ -318,6 +343,7 @@ static class Strings
             "Το παιχνίδι έκλεισε με σφάλμα. Ανοίξτε το αρχείο καταγραφής.", "Επιλέξτε τον φάκελο που περιέχει το game_scarlett_master.exe",
             "Δεν περιλαμβάνονται αρχεία παιχνιδιού. Χρειάζεστε δικό σας αντίγραφο.", "Το victory.exe δεν βρέθηκε δίπλα στον εκκινητή.", "ΕΠΙΛΟΓΕΣ",
             "Κλείστε το παιχνίδι πριν την ενημέρωση.", "Ενημέρωση", "Αργότερα",
-            "Το παιχνίδι δεν μπόρεσε να ξεκινήσει:\n\n{0}", "Αυτός ο επεξεργαστής δεν έχει AVX2, που χρειάζονται τα παιχνίδια Xbox Series, οπότε δεν μπορεί να τρέξει το παιχνίδι (π.χ. Intel Xeon E5 v1/v2, Core 2ης/3ης γενιάς, AMD FX).");
+            "Το παιχνίδι δεν μπόρεσε να ξεκινήσει:\n\n{0}", "Αυτός ο επεξεργαστής δεν έχει AVX2, που χρειάζονται τα παιχνίδια Xbox Series, οπότε δεν μπορεί να τρέξει το παιχνίδι (π.χ. Intel Xeon E5 v1/v2, Core 2ης/3ης γενιάς, AMD FX).",
+            "Γραφικά", "Απόδοση", "Ισορροπημένο", "Εμφάνιση Xbox", "Ιχνηλάτηση ακτίνων", "Όριο FPS", "30 (παιχνίδι)", "Προφίλ Series S, επίπεδος φωτισμός. Το πιο γρήγορο (~25 fps).", "Series S με φωτισμό τύπου Xbox (~23 fps).", "Series X, το πιο κοντά στην κονσόλα (~20 fps, περισσότερη RAM).", "Ιχνηλάτηση ακτίνων όπως στο Series X. Πολύ αργό (~10 fps).");
     }
 }
