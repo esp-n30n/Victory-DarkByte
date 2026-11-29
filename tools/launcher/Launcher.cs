@@ -254,7 +254,7 @@ class Cycle : Control
             using (var br = new SolidBrush(Theme.Field)) g.FillPath(br, path);
             using (var pen = new Pen(Theme.Line)) g.DrawPath(pen, path);
         }
-        int split = Math.Min(118, Width / 3);
+        int split = Width > 330 ? 165 : Math.Min(118, Width / 3);
         TextRenderer.DrawText(g, Caption, Theme.Ui(8.5f, FontStyle.Regular), new Rectangle(10, 0, split - 10, Height), Theme.Muted,
             TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         string value = items.Length > 0 ? items[index] : "";
@@ -428,10 +428,27 @@ class Settings
 /// Discord "Playing ..." while the game runs, over Discord's local pipe.
 class DiscordStatus
 {
-    readonly string id;
+    /// The project's own Discord application ("Playing VIctory DarkByte"), so nobody needs
+    /// one of their own; settings.ini's discord_id still overrides it.
+    public const string BuiltInId = "";
+    public const string Page = "https://github.com/esp-n30n/Victory-DarkByte";
+
+    readonly string id, state;
     readonly Process game;
 
-    public DiscordStatus(string id, Process game) { this.id = id; this.game = game; }
+    public DiscordStatus(string id, string state, Process game) { this.id = id; this.state = state; this.game = game; }
+
+    static string Json(string s)
+    {
+        var sb = new StringBuilder();
+        foreach (char c in s ?? "")
+        {
+            if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+            else if (c < ' ') sb.Append(' ');
+            else sb.Append(c);
+        }
+        return sb.ToString();
+    }
 
     public void Start()
     {
@@ -458,8 +475,9 @@ class DiscordStatus
                             Send(pipe, 0, "{\"v\":1,\"client_id\":\"" + id + "\"}");
                             Receive(pipe);
                             Send(pipe, 1, "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + me +
-                                ",\"activity\":{\"details\":\"VIctory DarkByte\",\"timestamps\":{\"start\":" + start +
-                                "}}},\"nonce\":\"" + Guid.NewGuid() + "\"}");
+                                ",\"activity\":{\"details\":\"" + Page + "\",\"state\":\"" + Json(state) +
+                                "\",\"timestamps\":{\"start\":" + start +
+                                "},\"buttons\":[{\"label\":\"GitHub\",\"url\":\"" + Page + "\"}]}},\"nonce\":\"" + Guid.NewGuid() + "\"}");
                             Receive(pipe);
                         }
                     }
@@ -694,6 +712,158 @@ static class Estimator
     }
 }
 
+/// One setting of the "More settings" window: its key in settings.ini (with an "x_"
+/// prefix), the values saved and what each is called (a string or a K to translate).
+class Opt
+{
+    public string Key;
+    public K Caption;
+    public string[] Ids;
+    public object[] Labels;
+    public string Default { get { return Ids[0]; } }
+
+    public Opt(string key, K caption, string[] ids, params object[] labels)
+    {
+        Key = key; Caption = caption; Ids = ids; Labels = labels;
+    }
+
+    public string[] Texts()
+    {
+        var t = new string[Labels.Length];
+        for (int i = 0; i < t.Length; i++) t[i] = Labels[i] is K ? Strings.T((K)Labels[i]) : (string)Labels[i];
+        return t;
+    }
+
+    public string Read(Settings s)
+    {
+        string v = s.Get("x_" + Key, Default);
+        return Array.IndexOf(Ids, v) >= 0 ? v : Default;
+    }
+
+    // The first of each is the default: what the launcher did before this window.
+    public static readonly Opt Output = new Opt("output", K.OutputSize,
+        new[] { "auto", "1280x720", "1664x936", "1920x1080", "2560x1440", "3840x2160" },
+        K.Default, "1280x720", "1664x936", "1920x1080", "2560x1440", "3840x2160");
+    public static readonly Opt RealFullscreen = new Opt("fullscreen", K.RealFullscreen, new[] { "0", "1" }, K.Off, K.On);
+    public static readonly Opt Smoothing = new Opt("smoothing", K.Smoothing, new[] { "game", "fsr" }, K.GameOwn, "AMD FidelityFX");
+    public static readonly Opt RenderScale = new Opt("render_scale", K.RenderScale,
+        new[] { "default", "1.0", "0.85", "0.75", "0.5" }, "67%", "100%", "85%", "75%", "50%");
+    public static readonly Opt Reflections = new Opt("reflections", K.Reflections, new[] { "water", "all", "none" },
+        K.WaterOnly, K.AllOf, K.NoneOf);
+    public static readonly Opt Light = new Opt("light", K.Light, new[] { "preset", "flat", "dynamic", "game" },
+        K.Default, K.LightFlat, K.LightDynamic, K.GameOwn);
+    public static readonly Opt NightLight = new Opt("night_light", K.NightLight, new[] { "medium", "low", "high" },
+        K.Medium, K.Low, K.High);
+    public static readonly Opt ShaderWait = new Opt("shader_wait", K.ShaderWait, new[] { "150", "50", "500" },
+        K.PresetBalanced, K.FewerStutters, K.LessPopIn);
+    public static readonly Opt Priority = new Opt("priority", K.Priority, new[] { "high", "normal" }, K.High, K.PrioNormal);
+    public static readonly Opt FastCores = new Opt("fast_cores", K.FastCores, new[] { "2", "3", "0" }, K.Default, K.MoreThreads, K.Off);
+    public static readonly Opt Eco = new Opt("efficiency", K.EcoMode, new[] { "0", "1" }, K.Off, K.On);
+    public static readonly Opt TextureMemory = new Opt("texture_mb", K.TextureMem,
+        new[] { "auto", "4096", "6144", "8192", "12288" }, K.Default, "4 GB", "6 GB", "8 GB", "12 GB");
+    public static readonly Opt Pads = new Opt("pads", K.Controller, new[] { "one", "separate", "keyboard" },
+        K.PadsCombined, K.PadsSeparate, K.KeyboardOnly);
+    public static readonly Opt OnPlay = new Opt("on_play", K.OnPlay, new[] { "nothing", "minimize" }, K.DoNothing, K.MinimizeIt);
+    public static readonly Opt Log = new Opt("log", K.LogLevel, new[] { "info", "warn", "error" }, K.Default, K.WarnOnly, K.ErrorsOnly);
+
+    public static readonly Opt[] All = { Output, RealFullscreen, Smoothing, RenderScale, Reflections, Light, NightLight,
+        ShaderWait, Priority, FastCores, Eco, TextureMemory, Pads, OnPlay, Log };
+}
+
+/// "More settings": every option the main window has no room for, in sections.
+class MoreForm : DarkForm
+{
+    readonly Settings settings;
+    readonly string cacheDir;
+    readonly bool gameRunning;
+    readonly List<KeyValuePair<Opt, Cycle>> cycles = new List<KeyValuePair<Opt, Cycle>>();
+    readonly TextBox discordId;
+
+    public MoreForm(Settings settings, string cacheDir, bool gameRunning)
+    {
+        this.settings = settings;
+        this.cacheDir = cacheDir;
+        this.gameRunning = gameRunning;
+        ClientSize = new Size(800, 640);
+        StartPosition = FormStartPosition.CenterParent;
+        ShowInTaskbar = false;
+        Text = "VIctory DarkByte";
+        RightToLeft rtl = Strings.Current != null && Strings.Current.Code == "ar" ? RightToLeft.Yes : RightToLeft.No;
+
+        Controls.Add(new Label { Text = Strings.T(K.MoreSettings), Location = new Point(30, 14), Size = new Size(600, 34),
+                                 ForeColor = Theme.Text, Font = Theme.Ui(16, FontStyle.Bold), BackColor = Color.Transparent });
+
+        int y = 64;
+        Section(30, ref y, Strings.T(K.SecDisplay));
+        Add(30, ref y, Opt.Output); Add(30, ref y, Opt.RealFullscreen);
+        Section(30, ref y, Strings.T(K.SecImage));
+        Add(30, ref y, Opt.Smoothing); Add(30, ref y, Opt.RenderScale); Add(30, ref y, Opt.Reflections);
+        Add(30, ref y, Opt.Light); Add(30, ref y, Opt.NightLight);
+        Section(30, ref y, Strings.T(K.SecInput));
+        Add(30, ref y, Opt.Pads);
+
+        y = 64;
+        Section(420, ref y, Strings.T(K.PresetPerf).ToUpperInvariant());
+        Add(420, ref y, Opt.ShaderWait); Add(420, ref y, Opt.Priority); Add(420, ref y, Opt.FastCores);
+        Add(420, ref y, Opt.Eco); Add(420, ref y, Opt.TextureMemory);
+        Section(420, ref y, Strings.T(K.SecLauncher));
+        Add(420, ref y, Opt.OnPlay); Add(420, ref y, Opt.Log);
+        Controls.Add(new Label { Text = Strings.T(K.DiscordOptional), Location = new Point(420, y + 2), Size = new Size(350, 18),
+                                 ForeColor = Theme.Muted, Font = Theme.Ui(8.5f, FontStyle.Regular), BackColor = Color.Transparent });
+        discordId = new TextBox { Location = new Point(420, y + 22), Size = new Size(350, 26), BorderStyle = BorderStyle.FixedSingle,
+                                  BackColor = Theme.Field, ForeColor = Theme.Text, Font = Theme.Ui(10, FontStyle.Regular) };
+        discordId.Text = settings.Get("discord_id", "");
+        discordId.TextChanged += delegate { settings.Set("discord_id", discordId.Text.Trim()); settings.Save(); };
+        Controls.Add(discordId);
+
+        var hint = new Label { Text = Strings.T(K.ClickHint), Location = new Point(30, 520), Size = new Size(740, 40),
+                               ForeColor = Theme.Muted, Font = Theme.Ui(8.5f, FontStyle.Regular), BackColor = Color.Transparent, RightToLeft = rtl };
+        Controls.Add(hint);
+
+        var clear = new NeonButton { Text = Strings.T(K.ClearCache), Size = new Size(250, 38), Location = new Point(30, 578),
+                                     Font = Theme.Ui(9.5f, FontStyle.Regular) };
+        clear.Click += delegate { ClearCache(); };
+        clear.Enabled = !gameRunning;
+        Controls.Add(clear);
+        var reset = new NeonButton { Text = Strings.T(K.ResetAll), Size = new Size(170, 38), Location = new Point(290, 578),
+                                     Font = Theme.Ui(9.5f, FontStyle.Regular) };
+        reset.Click += delegate { foreach (var kv in cycles) kv.Value.Index = 0; };
+        Controls.Add(reset);
+        var ok = new NeonButton { Text = "OK", Primary = true, Size = new Size(150, 38), Location = new Point(620, 578) };
+        ok.Click += delegate { Close(); };
+        Controls.Add(ok);
+    }
+
+    void Section(int x, ref int y, string title)
+    {
+        Controls.Add(new Label { Text = title, Location = new Point(x, y), Size = new Size(350, 20), ForeColor = Theme.Cyan,
+                                 Font = Theme.Ui(9, FontStyle.Bold), BackColor = Color.Transparent });
+        y += 24;
+    }
+
+    void Add(int x, ref int y, Opt opt)
+    {
+        var c = new Cycle { Location = new Point(x, y), Size = new Size(350, 32), BackColor = Theme.Back, Caption = Strings.T(opt.Caption) };
+        c.Items = opt.Texts();
+        c.Index = Array.IndexOf(opt.Ids, opt.Read(settings));
+        c.Changed += delegate { settings.Set("x_" + opt.Key, opt.Ids[c.Index]); settings.Save(); };
+        Controls.Add(c);
+        cycles.Add(new KeyValuePair<Opt, Cycle>(opt, c));
+        y += 38;
+    }
+
+    void ClearCache()
+    {
+        if (gameRunning || !Dialog.Ask(this, Strings.T(K.ClearCacheAsk), Strings.T(K.ClearCache), Strings.T(K.Later))) return;
+        try
+        {
+            if (Directory.Exists(cacheDir)) Directory.Delete(cacheDir, true);
+            Dialog.Info(this, Strings.T(K.CacheCleared));
+        }
+        catch (Exception e) { Dialog.Info(this, e.Message); }
+    }
+}
+
 class MainForm : DarkForm
 {
     public const string Version = "1.2.0";
@@ -701,15 +871,15 @@ class MainForm : DarkForm
 
     readonly string here = AppDomain.CurrentDomain.BaseDirectory;
     readonly Settings settings;
-    readonly TextBox folder, discordId;
-    readonly Label folderLabel, folderState, status, note, estimate, ownCopy, optionsTitle, discordLabel;
-    readonly NeonButton play, browse, logButton, langButton, updateButton, minButton;
+    readonly TextBox folder;
+    readonly Label folderLabel, folderState, status, note, estimate, ownCopy, optionsTitle;
+    readonly NeonButton play, browse, logButton, langButton, updateButton, minButton, moreButton;
     readonly Toggle borderless, fps, discord;
     readonly Cycle graphics, fpsLimit;
 
     // Graphics presets (ids saved in settings.ini) and frame limits.
     static readonly string[] PresetIds = { "perf", "balanced", "xbox", "rt" };
-    static readonly string[] LimitIds = { "30", "20", "18" };
+    static readonly string[] LimitIds = { "30", "25", "24", "20", "18", "15" };
     readonly System.Windows.Forms.Timer anim;
     Process game;
     float phase;
@@ -761,18 +931,17 @@ class MainForm : DarkForm
         borderless = MakeToggle(288, settings.Flag("borderless", true));
         fps = MakeToggle(322, settings.Flag("fps", true));
         discord = MakeToggle(356, settings.Flag("discord", false));
-        discordLabel = MakeLabel(new Point(530, 392), new Size(300, 18), Theme.Muted, Theme.Ui(8.5f, FontStyle.Regular), Theme.Card);
-        discordId = new TextBox { Location = new Point(530, 412), Size = new Size(300, 26), BorderStyle = BorderStyle.FixedSingle,
-                                  BackColor = Theme.Field, ForeColor = Theme.Text, Font = Theme.Ui(10, FontStyle.Regular) };
-        discordId.Text = settings.Get("discord_id", "");
-        discordId.TextChanged += delegate { settings.Set("discord_id", discordId.Text.Trim()); settings.Save(); };
-        Controls.Add(discordId);
+        moreButton = new NeonButton { Location = new Point(530, 398), Size = new Size(306, 38), Font = Theme.Ui(10, FontStyle.Bold) };
+        moreButton.Click += delegate
+        {
+            using (var f = new MoreForm(settings, Path.Combine(here, "cache"), game != null)) f.ShowDialog(this);
+        };
+        Controls.Add(moreButton);
         borderless.Changed += delegate { Save(); };
         fps.Changed += delegate { Save(); };
         graphics.Changed += delegate { Save(); ShowPresetNote(); };
         fpsLimit.Changed += delegate { Save(); ShowEstimate(); };
-        discord.Changed += delegate { Save(); discordId.Enabled = discord.Checked; };
-        discordId.Enabled = discord.Checked;
+        discord.Changed += delegate { Save(); };
 
         // Bottom bar.
         logButton = MakeSmall(new Point(36, 506), 140);
@@ -851,8 +1020,7 @@ class MainForm : DarkForm
         if (estimate == null || graphics == null || fpsLimit == null) return;
         if (Estimator.Cpu <= 0) { estimate.Text = ""; return; }
         int fps = Estimator.Fps(graphics.Index);
-        int[] caps = { 30, 20, 18 };
-        fps = Math.Min(fps, caps[Math.Max(0, Math.Min(2, fpsLimit.Index))]);
+        fps = Math.Min(fps, int.Parse(LimitIds[Math.Max(0, Math.Min(LimitIds.Length - 1, fpsLimit.Index))]));
         string text = string.Format(Strings.T(K.Estimate), fps);
         if (Estimator.LowRam()) text += " " + Strings.T(K.LowRam);
         estimate.Text = text;
@@ -888,9 +1056,9 @@ class MainForm : DarkForm
         graphics.Caption = Strings.T(K.Graphics);
         graphics.Items = new[] { Strings.T(K.PresetPerf), Strings.T(K.PresetBalanced), Strings.T(K.PresetXbox), Strings.T(K.PresetRt) };
         fpsLimit.Caption = Strings.T(K.FpsLimit);
-        fpsLimit.Items = new[] { Strings.T(K.LimitGame), "20", "18" };
+        fpsLimit.Items = new[] { Strings.T(K.LimitGame), "25", "24", "20", "18", "15" };
         discord.Text = Strings.T(K.Discord);
-        discordLabel.Text = Strings.T(K.DiscordId);
+        moreButton.Text = "⚙  " + Strings.T(K.MoreSettings);
         logButton.Text = Strings.T(K.OpenLog);
         langButton.Text = Strings.T(K.Language);
         updateButton.Text = Strings.T(K.CheckUpdates);
@@ -996,10 +1164,10 @@ class MainForm : DarkForm
             env["VICTORY_BVH_BUILDER"] = "1";
             env.Remove("VICTORY_AMBIENT");
         }
-        string limit = LimitIds[fpsLimit.Index];
-        if (limit == "20") env["VICTORY_FRAME_INTERVAL_MS"] = "50";
-        else if (limit == "18") env["VICTORY_FRAME_INTERVAL_MS"] = "55.556";
-        if (!env.ContainsKey("VICTORY_LOG")) env["VICTORY_LOG"] = "info";
+        int limit = int.Parse(LimitIds[fpsLimit.Index]);
+        if (limit != 30)
+            env["VICTORY_FRAME_INTERVAL_MS"] = (1000.0 / limit).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        ApplyMore(env, seriesX);
 
         try
         {
@@ -1018,8 +1186,10 @@ class MainForm : DarkForm
         SetStatus(Strings.T(K.Starting), Theme.Cyan);
         folder.Enabled = browse.Enabled = updateButton.Enabled = false;
 
-        string id = discordId.Text.Trim();
-        if (discord.Checked && id.Length > 0 && IsDigits(id)) new DiscordStatus(id, game).Start();
+        string id = settings.Get("discord_id", "").Trim();
+        if (id.Length == 0 || !IsDigits(id)) id = DiscordStatus.BuiltInId;
+        if (discord.Checked && id.Length > 0) new DiscordStatus(id, graphics.Items[graphics.Index], game).Start();
+        if (Opt.OnPlay.Read(settings) == "minimize") WindowState = FormWindowState.Minimized;
 
         var started = game;
         var t = new System.Windows.Forms.Timer { Interval = 8000 };
@@ -1030,6 +1200,48 @@ class MainForm : DarkForm
             if (game == started && !started.HasExited) SetStatus(Strings.T(K.Running), Theme.Good);
         };
         t.Start();
+    }
+
+    /// The "More settings" window's choices, over what the preset set.
+    void ApplyMore(System.Collections.Specialized.StringDictionary env, bool seriesX)
+    {
+        string output = Opt.Output.Read(settings);
+        if (output != "auto") env["VICTORY_OUTPUT"] = output;
+        if (Opt.RealFullscreen.Read(settings) == "1")
+        {
+            env["VICTORY_FULLSCREEN"] = "1";
+            if (env.ContainsKey("VICTORY_OUTPUT")) env["VICTORY_FULLSCREEN_SIZE"] = env["VICTORY_OUTPUT"];
+        }
+        if (Opt.Smoothing.Read(settings) == "fsr") env["VICTORY_TEMPORAL_RENDERER"] = "7";
+        string scale = Opt.RenderScale.Read(settings);
+        if (scale != "default" && seriesX) env["VICTORY_RENDER_SCALE"] = scale;
+        switch (Opt.Reflections.Read(settings))
+        {
+            case "all": env.Remove("VICTORY_NO_SSR"); break;
+            case "none": env["VICTORY_NO_SSR"] = "1"; break;
+        }
+        switch (Opt.Light.Read(settings))
+        {
+            case "flat": env["VICTORY_AMBIENT"] = "constant:0.3"; env.Remove("VICTORY_AMBIENT_FLOOR"); break;
+            case "dynamic": env["VICTORY_AMBIENT"] = "0.6"; env["VICTORY_AMBIENT_FLOOR"] = "0.15"; break;
+            case "game": env["VICTORY_AMBIENT"] = "0"; env.Remove("VICTORY_AMBIENT_FLOOR"); break;
+        }
+        if (env.ContainsKey("VICTORY_AMBIENT_FLOOR"))
+        {
+            string night = Opt.NightLight.Read(settings);
+            env["VICTORY_AMBIENT_FLOOR"] = night == "low" ? "0.08" : night == "high" ? "0.25" : "0.15";
+        }
+        env["VICTORY_PIPELINE_WAIT_MS"] = Opt.ShaderWait.Read(settings);
+        if (Opt.Priority.Read(settings) == "normal") env["VICTORY_PROCESS_PRIORITY"] = "normal";
+        string cores = Opt.FastCores.Read(settings);
+        if (cores != "2") env["VICTORY_FAST_CORES"] = cores;
+        if (Opt.Eco.Read(settings) == "1") env["VICTORY_EFFICIENCY_MODE"] = "1";
+        string textures = Opt.TextureMemory.Read(settings);
+        if (textures != "auto") env["VICTORY_TEXTURE_BUDGET_MB"] = textures;
+        string pads = Opt.Pads.Read(settings);
+        if (pads == "separate") env["VICTORY_ONE_PAD"] = "0";
+        else if (pads == "keyboard") env["VICTORY_NO_PADS"] = "1";
+        if (!env.ContainsKey("VICTORY_LOG")) env["VICTORY_LOG"] = Opt.Log.Read(settings);
     }
 
     static bool IsDigits(string s)
@@ -1391,6 +1603,7 @@ static class Program
             var s = new Settings(Path.Combine(Path.GetTempPath(), "darkbyte-snapshot.ini"));
             s.Set("game_dir", @"C:\Games\MyGame");
             Snap(new MainForm(s), Path.Combine(args[1], "main-" + Strings.Current.Code + ".png"));
+            Snap(new MoreForm(s, Path.Combine(Path.GetTempPath(), "darkbyte-no-cache"), false), Path.Combine(args[1], "more-" + Strings.Current.Code + ".png"));
             return;
         }
 
