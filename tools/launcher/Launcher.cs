@@ -18,6 +18,17 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using System.Reflection;
+
+// Identity in the file itself (a blank version 0.0.0.0 makes antivirus
+// machine-learning flag a new unsigned .exe; real metadata lowers that).
+[assembly: AssemblyTitle("VIctory DarkByte")]
+[assembly: AssemblyProduct("VIctory DarkByte")]
+[assembly: AssemblyDescription("Launcher for the VIctory DarkByte compatibility layer")]
+[assembly: AssemblyCompany("DarkByte")]
+[assembly: AssemblyCopyright("GPL-3.0-or-later")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 
 static class Theme
 {
