@@ -15,6 +15,6 @@ rem First without an icon, then the launcher draws its own icon and is built aga
 "%CSC%" %ARGS% "/out:%OUT%" "%HERE%Launcher.cs" "%HERE%Strings.cs" || exit /b 1
 "%OUT%" --write-icon "%ICON%"
 if exist "%ICON%" (
-  "%CSC%" %ARGS% "/win32icon:%ICON%" "/out:%OUT%" "%HERE%Launcher.cs" "%HERE%Strings.cs" || exit /b 1
+  "%CSC%" %ARGS% "/win32icon:%ICON%" "/win32manifest:%HERE%app.manifest" "/out:%OUT%" "%HERE%Launcher.cs" "%HERE%Strings.cs" || exit /b 1
   del "%ICON%"
 )

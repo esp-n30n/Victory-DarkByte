@@ -27,8 +27,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("Launcher for the VIctory DarkByte compatibility layer")]
 [assembly: AssemblyCompany("DarkByte")]
 [assembly: AssemblyCopyright("GPL-3.0-or-later")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 static class Theme
 {
@@ -631,42 +631,47 @@ static class Estimator
         return GlobalMemoryStatusEx(m) ? m.TotalPhys / (1024.0 * 1024 * 1024) : 32;
     }
 
-    /// The display adapter with the most dedicated memory, from the registry.
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct DisplayDevice
+    {
+        public int Size;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
+        public int Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern bool EnumDisplayDevices(string device, int index, ref DisplayDevice info, int flags);
+
+    /// The graphics card's name as Windows lists the displays: the first that the
+    /// table knows (a laptop lists its integrated graphics too), else the primary one's.
     static void FindGpu()
     {
-        const string Class = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
-        string name = ""; ulong vram = 0;
-        using (var root = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Class))
+        string primary = null, known = null;
+        for (int i = 0; i < 16; i++)
         {
-            if (root == null) return;
-            foreach (string sub in root.GetSubKeyNames())
-            {
-                try
-                {
-                    using (var k = root.OpenSubKey(sub))
-                    {
-                        if (k == null) continue;
-                        string desc = k.GetValue("DriverDesc") as string;
-                        if (desc == null) continue;
-                        ulong mem = 0;
-                        object q = k.GetValue("HardwareInformation.qwMemorySize");
-                        if (q is long) mem = (ulong)(long)q;
-                        else if (q is byte[] && ((byte[])q).Length >= 8) mem = BitConverter.ToUInt64((byte[])q, 0);
-                        else
-                        {
-                            object d = k.GetValue("HardwareInformation.MemorySize");
-                            if (d is int) mem = (uint)(int)d;
-                            else if (d is byte[] && ((byte[])d).Length >= 4) mem = BitConverter.ToUInt32((byte[])d, 0);
-                        }
-                        if (name.Length == 0 || mem > vram) { name = desc; vram = mem; }
-                    }
-                }
-                catch { }
-            }
+            var d = new DisplayDevice { Size = Marshal.SizeOf(typeof(DisplayDevice)) };
+            if (!EnumDisplayDevices(null, i, ref d, 0)) break;
+            if (string.IsNullOrEmpty(d.Description)) continue;
+            if ((d.Flags & 4) != 0 && primary == null) primary = d.Description; // DISPLAY_DEVICE_PRIMARY_DEVICE
+            if (known == null && Score(d.Description, 0) != Unknown) known = d.Description;
         }
-        GpuName = name;
-        Gpu = Score(name, vram / (1024.0 * 1024 * 1024));
+        GpuName = known ?? primary ?? "";
+        Gpu = Score(GpuName, 0);
+        // A card the table does not know: a middling one, unless it is graphics built into the processor.
+        if (Gpu == Unknown) Gpu = Integrated(GpuName) ? Unknown : 0.5;
     }
+
+    static bool Integrated(string name)
+    {
+        string n = (name ?? "").ToUpperInvariant();
+        return n.Contains("UHD") || n.Contains("IRIS") || n.Contains("HD GRAPHICS") || n == "INTEL(R) GRAPHICS" ||
+               n.Contains("VEGA") || (n.Contains("RADEON") && !n.Contains(" RX ") && n.EndsWith("GRAPHICS")) ||
+               n.Contains("BASIC DISPLAY") || n.Contains("BASIC RENDER");
+    }
+
+    const double Unknown = 0.12;
 
     // Rough 1440p raster speed relative to an RX 7800 XT.
     static readonly string[,] Table =
@@ -866,7 +871,7 @@ class MoreForm : DarkForm
 
 class MainForm : DarkForm
 {
-    public const string Version = "1.2.0";
+    public const string Version = "1.2.1";
     public const string Repo = "esp-n30n/Victory-DarkByte";
 
     readonly string here = AppDomain.CurrentDomain.BaseDirectory;
@@ -885,6 +890,7 @@ class MainForm : DarkForm
     float phase;
 
     string LogPath { get { return Path.Combine(here, "logs", "victory.log"); } }
+    string UpdateDir { get { return Path.Combine(here, "update"); } }
     string VictoryExe { get { return Path.Combine(here, "victory.exe"); } }
 
     public MainForm(Settings settings)
@@ -1134,14 +1140,7 @@ class MainForm : DarkForm
         string preset = PresetIds[graphics.Index];
         bool seriesX = preset == "xbox" || preset == "rt";
         string console = seriesX ? "series-x" : "series-s";
-        string line = Quote(VictoryExe) + " run " + Quote(Path.Combine(dir, "game_scarlett_master.exe")) +
-                      " --console " + console + " --execute > " + Quote(LogPath) + " 2>&1";
-        var psi = new ProcessStartInfo("cmd.exe", "/s /c \"" + line + "\"")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = here,
-        };
+        var psi = ToLog("run " + Quote(Path.Combine(dir, "game_scarlett_master.exe")) + " --console " + console + " --execute");
         var env = psi.EnvironmentVariables;
         env["VICTORY_GAME_DIR"] = dir;
         env["VICTORY_CACHE_DIR"] = Path.Combine(here, "cache");
@@ -1171,7 +1170,7 @@ class MainForm : DarkForm
 
         try
         {
-            game = Process.Start(psi);
+            game = StartToLog(psi, LogPath, out gameLog);
         }
         catch (Exception e)
         {
@@ -1266,19 +1265,69 @@ class MainForm : DarkForm
     void StopGame()
     {
         if (game == null) return;
-        try
+        try { game.Kill(); } catch { }
+        // And any other victory.exe of this folder (one the game started).
+        foreach (var p in Process.GetProcessesByName("victory"))
         {
-            // The whole tree: cmd.exe and the victory.exe it started.
-            var kill = new ProcessStartInfo("taskkill.exe", "/PID " + game.Id + " /T /F") { CreateNoWindow = true, UseShellExecute = false };
-            Process.Start(kill).WaitForExit(5000);
+            try
+            {
+                if (string.Equals(p.MainModule.FileName, VictoryExe, StringComparison.OrdinalIgnoreCase)) p.Kill();
+            }
+            catch { }
         }
-        catch { }
+    }
+
+    StreamWriter gameLog;
+
+    /// victory.exe with these arguments, its output to be written by us.
+    ProcessStartInfo ToLog(string arguments)
+    {
+        return new ProcessStartInfo(VictoryExe, arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = here,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+    }
+
+    /// Starts it and copies everything it prints into the log file, which others can read meanwhile.
+    static Process StartToLog(ProcessStartInfo psi, string logPath, out StreamWriter log)
+    {
+        var w = new StreamWriter(new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete),
+                                 new UTF8Encoding(false)) { AutoFlush = true };
+        DataReceivedEventHandler write = (s, e) =>
+        {
+            if (e.Data == null) return;
+            lock (w) { try { w.WriteLine(e.Data); } catch { } }
+        };
+        Process p;
+        try { p = Process.Start(psi); }
+        catch { w.Dispose(); throw; }
+        p.OutputDataReceived += write;
+        p.ErrorDataReceived += write;
+        p.BeginOutputReadLine();
+        p.BeginErrorReadLine();
+        log = w;
+        return p;
+    }
+
+    static void CloseLog(Process p, ref StreamWriter log)
+    {
+        if (log == null) return;
+        try { p.WaitForExit(2000); } catch { }
+        lock (log) { try { log.Dispose(); } catch { } }
+        log = null;
     }
 
     void GameExited()
     {
         int code = 0;
         try { code = game.ExitCode; } catch { }
+        CloseLog(game, ref gameLog);
         game = null;
         play.Text = "▶  " + Strings.T(K.Play);
         folder.Enabled = browse.Enabled = updateButton.Enabled = true;
@@ -1303,7 +1352,10 @@ class MainForm : DarkForm
         {
             if (File.Exists(LogPath))
             {
-                string[] lines = File.ReadAllLines(LogPath);
+                string[] lines;
+                using (var r = new StreamReader(new FileStream(LogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
+                    lines = r.ReadToEnd().Split('\n');
+                for (int k = 0; k < lines.Length; k++) lines[k] = lines[k].TrimEnd('\r');
                 for (int i = lines.Length - 1; i >= Math.Max(0, lines.Length - 40); i--)
                     if (lines[i].StartsWith("Error:")) { error = lines[i].Substring(6).Trim(); break; }
             }
@@ -1321,13 +1373,15 @@ class MainForm : DarkForm
     {
         try
         {
-            string line = Quote(VictoryExe) + " warm --used > " + Quote(Path.Combine(here, "logs", "warm.log")) + " 2>&1";
-            var psi = new ProcessStartInfo("cmd.exe", "/s /c \"" + line + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = here };
+            var psi = ToLog("warm --used");
             psi.EnvironmentVariables["VICTORY_CACHE_DIR"] = Path.Combine(here, "cache");
             psi.EnvironmentVariables["VICTORY_DATA_DIR"] = Path.Combine(here, "data");
             psi.EnvironmentVariables["VICTORY_GAME_DIR"] = folder.Text.Trim();
             psi.EnvironmentVariables["VICTORY_TEMPORAL_RENDERER"] = "6";
-            Process.Start(psi);
+            StreamWriter log;
+            var p = StartToLog(psi, Path.Combine(here, "logs", "warm.log"), out log);
+            p.EnableRaisingEvents = true;
+            p.Exited += delegate { CloseLog(p, ref log); };
         }
         catch { }
     }
@@ -1403,7 +1457,8 @@ class MainForm : DarkForm
 
     void Download(string url)
     {
-        string zip = Path.Combine(Path.GetTempPath(), "victory-darkbyte-update.zip");
+        Directory.CreateDirectory(UpdateDir);
+        string zip = Path.Combine(UpdateDir, "update.zip");
         play.Enabled = updateButton.Enabled = false;
         SetStatus(Strings.T(K.Downloading), Theme.Cyan);
         var wc = new WebClient();
@@ -1432,7 +1487,7 @@ class MainForm : DarkForm
     /// logs are kept.
     void Install(string zip)
     {
-        string unpack = Path.Combine(Path.GetTempPath(), "victory-darkbyte-update");
+        string unpack = Path.Combine(UpdateDir, "files");
         if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
         ZipFile.ExtractToDirectory(zip, unpack);
         // The release may hold everything in one top folder.
@@ -1473,7 +1528,7 @@ class MainForm : DarkForm
         try
         {
             Directory.Delete(unpack, true);
-            if (zip.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase)) File.Delete(zip); // ours, not one given by hand
+            if (zip.StartsWith(UpdateDir, StringComparison.OrdinalIgnoreCase)) Directory.Delete(UpdateDir, true); // ours, not one given by hand
         }
         catch { }
         Process.Start(Application.ExecutablePath);
